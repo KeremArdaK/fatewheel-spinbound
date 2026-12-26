@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Fatewheel: Spinbound v1.5b</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎡</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">Fatewheel: Spinbound <small>v1.5b</small></h1>
+    <nav class="tabs" aria-label="Oyun modları" data-i18n-label="nav.modes">
+      <button type="button" data-tab="create" aria-current="page" data-i18n="tab.create">Oluşturucu</button>
+      <button type="button" data-tab="roster"><span data-i18n="tab.roster">Kadro ve Turnuva</span> <span id="rosterCount" class="count">0</span></button>
+      <button type="button" data-tab="endless">Endless</button>
+      <button type="button" data-tab="adventure">Adventure <span id="advDot" class="dot" hidden></span></button>
+    </nav>
+    <div class="tools">
+      <div class="segmented" id="speedControl" role="group" aria-label="Savaş hızı" data-i18n-label="speed.label">
+        <button type="button" data-speed="1">1x</button>
+        <button type="button" data-speed="2">2x</button>
+        <button type="button" data-speed="0" data-i18n="speed.instant">Anında</button>
+      </div>
+      <div class="segmented" id="langControl" role="group" aria-label="Dil" data-i18n-label="lang.label">
+        <button type="button" data-lang="tr" lang="tr" title="Türkçe">TR</button>
+        <button type="button" data-lang="en" lang="en" title="English">EN</button>
+      </div>
+      <button type="button" class="ghost" id="btnExport" data-i18n="btn.export">Dışa Aktar</button>
+      <button type="button" class="ghost" id="btnImport" data-i18n="btn.import">İçe Aktar</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================================================= OLUŞTURUCU -->
+    <section id="tab-create" class="tab create-layout">
+      <div class="panel wheel-panel">
+        <h2 id="wheelTitle">Nadirlik</h2>
+        <div class="wheel-box">
+          <div class="pointer" aria-hidden="true"></div>
+          <canvas id="wheel" width="720" height="720" aria-hidden="true"></canvas>
+        </div>
+        <p id="wheelResult" class="wheel-result" aria-live="polite">Çarkı çevir, kaderi gör.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="btnSpin" data-i18n="btn.spin">Çevir</button>
+          <button type="button" id="btnAutoSpin" data-i18n="btn.spinAll">Hepsini Çevir</button>
+          <button type="button" id="btnQuick" data-i18n="btn.quick">Hızlı Üret</button>
+        </div>
+        <ol id="layerList" class="layers"></ol>
+        <p class="hint" data-i18n="wheel.hint">Dilim genişliği gerçek olasılıktır. ▲ ve ▼, önceki seçimlerin o sonucu ne kadar büktüğünü gösterir.</p>
+      </div>
+      <div class="panel card-panel">
+        <div id="draftCard" class="empty">
+          <p>Karakter kartı burada belirecek.</p>
+        </div>
+        <button type="button" class="primary wide" id="btnSave" hidden>Kadroya Kaydet</button>
+      </div>
+    </section>
+
+    <!-- ================================================= KADRO & TURNUVA -->
+    <section id="tab-roster" class="tab" hidden>
+      <form id="codeForm" class="panel code-form">
+        <label for="codeInput" data-i18n="code.label">Kodla Karakter Ekle</label>
+        <input id="codeInput" placeholder="Arkadaşından gelen PI2:… kodunu yapıştır" data-i18n-placeholder="code.placeholder" autocomplete="off" spellcheck="false">
+        <button type="submit" class="primary" data-i18n="btn.add">Ekle</button>
+      </form>
+      <div class="split">
+        <div class="panel">
+          <h2 data-i18n="duel.title">1v1 Kapışma</h2>
+          <div class="duel-row">
+            <label><span data-i18n="duel.blue">Mavi köşe</span> <select id="duelA"></select></label>
+            <span class="vs" aria-hidden="true">VS</span>
+            <label><span data-i18n="duel.red">Kırmızı köşe</span> <select id="duelB"></select></label>
+            <button type="button" class="primary" id="btnDuel" data-i18n="duel.fight">Savaştır</button>
+          </div>
+          <h2 data-i18n="tour.title">Eleme Turnuvası</h2>
+          <div class="tour-row">
+            <div class="segmented" id="tourSize" role="group" aria-label="Turnuva boyutu" data-i18n-label="tour.sizeLabel">
+              <button type="button" data-size="8" aria-pressed="true" data-i18n="tour.size8">8 kişi</button>
+              <button type="button" data-size="16" aria-pressed="false" data-i18n="tour.size16">16 kişi</button>
+            </div>
+            <button type="button" class="primary" id="btnTourStart" data-i18n="tour.start">Turnuva Kur</button>
+            <button type="button" id="btnTourNext" disabled data-i18n="tour.next">Sonraki Maç</button>
+            <button type="button" id="btnTourAll" disabled data-i18n="tour.all">Tümünü Oynat</button>
+          </div>
+          <p class="hint"><b id="selectedCount">0</b> <span data-i18n="tour.selected">karakter seçili. Boş yerler önce kadrodan, sonra taze üretilmiş konuklarla dolar.</span></p>
+          <div id="bracket" class="bracket"></div>
+        </div>
+        <div class="panel" id="arenaRoster"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 data-i18n="roster.title">Kadro</h2>
+          <label class="inline"><span data-i18n="sort.label">Sırala</span>
+            <select id="rosterSort">
+              <option value="new" data-i18n="sort.new">En yeni</option>
+              <option value="rarity" data-i18n="sort.rarity">Nadirlik</option>
+              <option value="goat" data-i18n="sort.goat">Şampiyonluk (GOAT)</option>
+              <option value="wins" data-i18n="sort.wins">Galibiyet</option>
+              <option value="endless" data-i18n="sort.endless">Endless rekoru</option>
+            </select>
+          </label>
+        </div>
+        <div id="rosterGrid" class="roster-grid"></div>
+      </div>
+      <div class="panel">
+        <h2 data-i18n="tour.history">Turnuva Geçmişi</h2>
+        <ul id="historyList" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- ================================================= ENDLESS -->
+    <section id="tab-endless" class="tab" hidden>
+      <div class="split">
+        <div class="panel">
+          <h2 data-i18n="endless.title">Endless Mod</h2>
+          <p class="hint" data-i18n="endless.hint">Her dalgada rakip güçlenir. Dalga arasında maksimum HP’nin %40’ı geri gelir, yaralar taşınır.</p>
+          <div class="duel-row">
+            <label><span data-i18n="endless.fighter">Savaşçı</span> <select id="endlessPick"></select></label>
+            <button type="button" class="primary" id="btnEndless">Başlat</button>
+          </div>
+          <p id="endlessInfo" class="status-line"></p>
+          <h2 data-i18n="endless.top">En İyi Koşular</h2>
+          <ol id="endlessTop" class="list numbered"></ol>
+        </div>
+        <div class="panel" id="arenaEndless"></div>
+      </div>
+    </section>
+
+    <!-- ================================================= ADVENTURE -->
+    <section id="tab-adventure" class="tab" hidden>
+      <div class="split">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Endless Potential</h2>
+            <div class="actions">
+              <button type="button" id="btnAdvRebirth" disabled data-i18n="adv.early">Erken Rebirth</button>
+              <button type="button" class="primary" id="btnAdvToggle">Yolculuğa Başla</button>
+            </div>
+          </div>
+          <div id="advInfo" class="tiles"></div>
+          <div id="advStats" class="stat-list"></div>
+          <div id="advAbsorbed" class="adv-row"></div>
+          <div id="advRelic" class="adv-row"></div>
+          <div id="advElement" class="adv-row"></div>
+          <details class="rules">
+            <summary data-i18n="rules.title">Tepkisel Büyüme kuralları</summary>
+            <ul>
+              <li data-i18n="rules.spd">Yüksek <b>SPD</b> düşman → <b>+SPD</b></li>
+              <li data-i18n="rules.hp">Yüksek <b>HP</b> düşman → <b>+STR</b></li>
+              <li data-i18n="rules.str">Yüksek <b>STR</b> düşman → <b>+HP</b></li>
+              <li data-i18n="rules.def">Yüksek <b>DEF</b> düşman → <b>+DEF</b> ve hafif <b>+STR</b></li>
+              <li data-i18n="rules.saturation">Bir stattan düşmana göre ne kadar öndeysen, o stattan o kadar az emersin.</li>
+              <li data-i18n="rules.boss">Her 10. Stage’de <b>Boss</b> çıkar. Yenersen yeteneğini emer, İmza Yadigârını kuşanırsın; ikisi de tur sonuna kadar sende kalır.</li>
+              <li data-i18n="rules.wander">Boss, %25 ihtimalle kadrondan biridir: <b>Gezgin Boss</b>.</li>
+              <li data-i18n="rules.death">Ölünce tur sıfırlanır. Ulaştığın Stage, Adaptasyon Çarpanı’nı büyütür ve Evrim Özü verir.</li>
+              <li data-i18n="rules.early"><b>Erken Rebirth</b>, ölmeyi beklemeden aynı ödülle turu bitirir. Stage 2’den itibaren açıktır.</li>
+            </ul>
+          </details>
+          <h2 data-i18n="adv.log">Yolculuk Günlüğü</h2>
+          <ul id="advHistory" class="list scroll"></ul>
+        </div>
+        <div class="panel" id="arenaAdventure"></div>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 data-i18n="evo.title">Evrim Ağacı</h2>
+            <span id="evoEssence" class="essence"></span>
+          </div>
+          <div id="evoTree" class="evo-tree"></div>
+        </div>
+        <div class="panel">
+          <h2 data-i18n="autopsy.title">Ölüm Otopsisi</h2>
+          <div id="advAutopsy"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="modal" aria-label="Karakter kartı" data-i18n-label="card.title">
+    <button type="button" class="close" id="modalClose" aria-label="Kapat" data-i18n-label="modal.close">✕</button>
+    <button type="button" class="back" id="modalBack" hidden data-i18n="modal.back">← Geri</button>
+    <div id="modalBody"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="lore-data.js"></script>
+  <script src="lore-data-en.js"></script>
+  <script src="lang-en.js"></script>
+  <script src="generator.js"></script>
+  <script src="combat.js"></script>
+  <script src="modes.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>
