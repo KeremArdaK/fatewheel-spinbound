@@ -1,10 +1,12 @@
-/* ui.js — v1.5b
+/* ui.js — v2.0
  * DOM, animasyon, localStorage ve JSON yedekleme. Oyun kuralı içermez. */
 (function (PI) {
   'use strict';
   const D = PI.data;
   const G = PI.generator;
   const M = PI.modes;
+  const A = PI.audio;
+  const { icon, charSigil } = PI.sigils;
   const I18N = PI.i18n;
   const T = I18N.t;
   const { dec, pct, itemText } = I18N;
@@ -64,7 +66,8 @@
       adventure: M.sanitizeAdventure(raw.adventure),
       settings: {
         speed: [0, 1, 2].includes(raw.settings && raw.settings.speed) ? raw.settings.speed : 1,
-        lang: raw.settings && raw.settings.lang === 'en' ? 'en' : 'tr'
+        lang: raw.settings && raw.settings.lang === 'en' ? 'en' : 'tr',
+        sound: !(raw.settings && raw.settings.sound === false)
       }
     };
   }
@@ -119,6 +122,7 @@
     const ok = confirm(T('ask.import', { n: next.roster.length, lost: lost > 0 ? T('ask.importLost', { n: lost }) : '' }));
     if (!ok) return;
     if (!raw.settings || !raw.settings.lang) next.settings.lang = state.settings.lang; /* v1.5 öncesi yedekte dil yoktur */
+    if (!raw.settings || raw.settings.sound === undefined) next.settings.sound = state.settings.sound;
     next.adventure.lastSeen = Date.now(); /* yedeğin yaşı çevrimdışı süre sayılmaz */
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
@@ -137,6 +141,9 @@
   const tagName = (id) => (D.tagNames[id] ? itemText('tag', { id, name: D.tagNames[id] }, 'name') : nameOf('element', id));
   const percent = (factor) => (factor > 1 ? '+' : '−') + pct(Math.round(Math.abs(factor - 1) * 100));
 
+  /* Yadigârların kendi çizimi vardır; soy gücü ailesinin, diğerleri türünün simgesini taşır. */
+  const kindIcon = (kind, item) => (kind === 'relic' ? item.id : kind === 'lineage' ? item.family : kind);
+
   function tipContent(tip) {
     const [kind, id, x, y] = tip.split(':');
     if (kind === 'stat') {
@@ -144,17 +151,17 @@
       const v = Number(x);
       const t = G.tierOf(id, v);
       const exact = v < 1e15 ? v.toLocaleString(I18N.locale(), { maximumFractionDigits: 1 }) : fmt(v);
-      return { label: itemText('stat', S, 'long'), title: S.icon + ' ' + S.name + ' · ' + exact + ' — ' + t.label + ' (' + (t.index + 1) + '/' + t.count + ')', lines: [itemText('stat', S, 'desc')] };
+      return { label: itemText('stat', S, 'long'), icon: id, title: S.name + ' · ' + exact + ' — ' + t.label + ' (' + (t.index + 1) + '/' + t.count + ')', lines: [itemText('stat', S, 'desc')] };
     }
     if (kind === 'element') {
       const e = G.get('element', id);
-      const names = (list) => list.map((o) => o.icon + ' ' + nameOf('element', o.id)).join(', ');
+      const names = (list) => list.map((o) => nameOf('element', o.id)).join(', ');
       const strong = D.elements.filter((o) => e.beats.includes(o.id));
       const threats = D.elements.filter((o) => o.beats.includes(id));
       const weak = threats.filter((o) => !strong.includes(o)); /* karşılıklı üstünlükte (Işık–Karanlık) ceza işlemez */
       const up = percent(D.elementRules.advantage);
       return {
-        label: T('layer.element'), title: e.icon + ' ' + nameOf('element', id), color: e.color,
+        label: T('layer.element'), icon: id, title: nameOf('element', id), color: e.color,
         lines: [
           strong.length ? T('tip.strong', { el: names(strong), v: up }) : T('tip.noStrong'),
           weak.length ? T('tip.weak', { el: names(weak), v: percent(D.elementRules.disadvantage) }) : T('tip.noWeak')
@@ -164,12 +171,12 @@
     if (kind === 'status') {
       const S = D.statuses[id];
       const left = [Number(x) ? T('tip.stacks', { n: Math.round(x) }) : '', Number(y) ? T('tip.turns', { n: y }) : ''].filter(Boolean).join(' · ');
-      return { label: T('tip.status') + (left ? ' · ' + left : ''), title: S.icon + ' ' + itemText('status', S, 'name'), lines: [itemText('status', S, 'desc')] };
+      return { label: T('tip.status') + (left ? ' · ' + left : ''), icon: id, title: itemText('status', S, 'name'), lines: [itemText('status', S, 'desc')] };
     }
     if (kind === 'boss') {
       const B = D.balance.adventure.boss;
       return {
-        label: 'Adventure', title: '👑 ' + T(id === 'wander' ? 'boss.wanderer' : 'boss.name'), color: id === 'wander' ? '#b574ff' : '#ffb02e',
+        label: 'Adventure', icon: 'boss', title: T(id === 'wander' ? 'boss.wanderer' : 'boss.name'), color: id === 'wander' ? '#9c73b8' : '#c43b35',
         lines: [(id === 'wander' ? T('tip.wander') + ' ' : '') + T('tip.boss', { n: dec(B.power, 2) }), T('tip.bossLoot')]
       };
     }
@@ -177,7 +184,7 @@
     const rarity = item.rarity && G.get('rarity', item.rarity);
     return {
       label: [T('kind.' + kind), rarity && nameOf('rarity', rarity.id), kind === 'lineage' && nameOf('family', item.family)].filter(Boolean).join(' · '),
-      title: (item.icon ? item.icon + ' ' : '') + nameOf(kind, id), color: rarity ? rarity.color : '',
+      icon: kindIcon(kind, item), title: nameOf(kind, id), color: rarity ? rarity.color : '',
       lines: [itemText(kind, item, 'desc')], flavor: itemText(kind, item, 'flavor'),
       note: item.requires ? T('tip.requires', { tags: item.requires.map(tagName).join(' + '), n: D.synergyRules.minSources }) : ''
     };
@@ -186,8 +193,8 @@
   const paintTip = (box, tip) => {
     const t = tipContent(tip);
     box.dataset.shown = tip;
-    box.style.setProperty('--c', t.color || '#8f9ad0');
-    box.innerHTML = '<small>' + esc(t.label) + '</small><b>' + esc(t.title) + '</b>' + t.lines.map((l) => '<p>' + esc(l) + '</p>').join('') +
+    box.style.setProperty('--c', t.color || '#c89b46');
+    box.innerHTML = '<small>' + esc(t.label) + '</small><b>' + icon(t.icon) + ' ' + esc(t.title) + '</b>' + t.lines.map((l) => '<p>' + esc(l) + '</p>').join('') +
       (t.flavor ? '<p class="flavor">' + esc(t.flavor) + '</p>' : '') + (t.note ? '<p class="muted">' + esc(t.note) + '</p>' : '');
   };
 
@@ -263,22 +270,23 @@
 
   /* ================================================================ KARAKTER KARTI */
   const rarityOf = (c) => G.get('rarity', c.rarity);
-  const avatar = (c) => {
-    const race = c.race ? G.get('race', c.race) : { icon: '🧭' };
-    return '<span class="avatar" style="--el:' + G.get('element', c.element).color + '" aria-hidden="true">' + race.icon + '</span>';
-  };
+  const avatar = (c, size) => '<span class="avatar">' + charSigil(c, size || 56) + '</span>';
+  /* Dosya numarası kimliğin son altı hanesidir; arşiv belgesi de aynı numarayı basar. */
+  const fileNo = (c) => esc(c.id.slice(-6).toUpperCase());
+  /* toUpperCase: nadirlik adları Türkçede de İngilizcedir, "EPİC" olmasın */
+  const stamp = (text, cls) => '<span class="stamp' + (cls ? ' ' + cls : '') + '">' + esc(text.toUpperCase()) + '</span>';
   const kindLine = (c) => esc(nameOf('race', c.race)) + ' · ' + esc(nameOf('arch', c.arch));
-  const bossBadge = (c) => (c.isBoss ? '<span class="tag boss' + (c.isWandering ? ' wandering' : '') + '"' + tipFocus(c.isWandering ? 'boss:wander' : 'boss:boss') + '>👑 ' + T(c.isWandering ? 'boss.wanderBadge' : 'boss.badge') + '</span>' : '');
+  const bossBadge = (c) => (c.isBoss ? '<span class="tag boss' + (c.isWandering ? ' wandering' : '') + '"' + tipFocus(c.isWandering ? 'boss:wander' : 'boss:boss') + '>' + icon('boss') + ' ' + T(c.isWandering ? 'boss.wanderBadge' : 'boss.badge') + '</span>' : '');
   const elementChip = (id) => {
     const e = G.get('element', id);
-    return '<span class="chip" style="--c:' + e.color + '"' + tipFocus('element:' + id) + '>' + e.icon + ' ' + nameOf('element', id) + '</span>';
+    return '<span class="chip" style="--c:' + e.color + '"' + tipFocus('element:' + id) + '>' + icon(id) + ' ' + nameOf('element', id) + '</span>';
   };
 
-  function statRows(stats) {
-    return G.STAT_IDS.map((id) => {
+  function statRows(stats, ids) {
+    return (ids || G.STAT_IDS).map((id) => {
       const S = D.stats[id];
       const t = G.tierOf(id, stats[id]);
-      return '<div class="stat" data-stat="' + id + '"' + tipFocus(statTip(id, stats[id])) + '><span class="stat-name">' + S.icon + ' ' + S.name + '</span>' +
+      return '<div class="stat" data-stat="' + id + '"' + tipFocus(statTip(id, stats[id])) + '><span class="stat-name">' + icon(id) + ' ' + S.name + '</span>' +
         '<span class="bar"><i style="width:' + Math.max(4, G.score(id, stats[id]) * 100) + '%"></i></span>' +
         '<b class="stat-value">' + fmt(stats[id]) + '</b><span class="tier" data-heat="' + Math.round(t.index / (t.count - 1) * 4) + '">' + t.label + '</span></div>';
     }).join('');
@@ -287,12 +295,12 @@
   const tierItems = (stats, attr) => G.STAT_IDS.map((id) => '<li' + attr(statTip(id, stats[id])) + '>' + D.stats[id].name + ' <b>' + G.tierOf(id, stats[id]).label + '</b></li>').join('');
 
   const LORE_FIELDS = ['food', 'origin', 'fear', 'habit', 'warCry', 'scar', 'regret'];
-  const formatOptions = (selected) => G.activeLore().formats.map((f) => '<option value="' + f.id + '"' + (f.id === selected ? ' selected' : '') + '>' + f.icon + ' ' + f.name + '</option>').join('');
+  const formatOptions = (selected) => G.activeLore().formats.map((f) => '<option value="' + f.id + '"' + (f.id === selected ? ' selected' : '') + '>' + f.name + '</option>').join('');
 
   function trait(kind, id, note) {
     const item = G.get(kind, id);
-    return '<div class="trait ' + kind + '"><small>' + T('kind.' + kind) + (kind === 'talent' ? ' · ' + nameOf('rarity', item.rarity) : '') + '</small><b>' +
-      (item.icon ? item.icon + ' ' : '') + esc(nameOf(kind, id)) + '</b><p>' + esc(itemText(kind, item, 'desc')) + '</p>' + (note ? '<p class="note">' + esc(note) + '</p>' : '') + '</div>';
+    return '<div class="trait ' + kind + '"><small>' + icon(kind) + ' ' + T('kind.' + kind) + (kind === 'talent' ? ' · ' + nameOf('rarity', item.rarity) : '') + '</small><b>' +
+      esc(nameOf(kind, id)) + '</b><p>' + esc(itemText(kind, item, 'desc')) + '</p>' + (note ? '<p class="note">' + esc(note) + '</p>' : '') + '</div>';
   }
 
   /* Kaos notu kayıtta Türkçe metindir: "İkinci yetenek: …", "HP ↔ SPD" ya da "STR x1,20, DEF x0,85". */
@@ -306,22 +314,22 @@
     if (!c.lineage) return '';
     const family = G.get('family', c.lineageFamily);
     const power = G.get('lineage', c.lineage);
-    return '<div class="trait lineage" style="--c:' + family.color + '"><small>' + family.icon + ' ' + esc(nameOf('family', family.id)) + ' · ' + nameOf('rarity', power.rarity) + '</small><b>' + esc(nameOf('lineage', power.id)) + '</b><p>' + esc(itemText('lineage', power, 'desc')) + '</p></div>';
+    return '<div class="trait lineage" style="--c:' + family.color + '"><small>' + icon(family.id) + ' ' + esc(nameOf('family', family.id)) + ' · ' + nameOf('rarity', power.rarity) + '</small><b>' + esc(nameOf('lineage', power.id)) + '</b><p>' + esc(itemText('lineage', power, 'desc')) + '</p></div>';
   }
 
   function relicTrait(c) {
     if (!c.relic) return '';
     const relic = G.get('relic', c.relic);
     const r = G.get('rarity', relic.rarity);
-    return '<div class="trait relic" style="--c:' + r.color + '"><span class="relic-icon" aria-hidden="true">' + relic.icon + '</span><div><small>' + T('kind.relic') + ' · <span class="relic-rarity">' + nameOf('rarity', r.id) + '</span></small>' +
+    return '<div class="trait relic" style="--c:' + r.color + '"><span class="relic-icon">' + icon(relic.id) + '</span><div><small>' + T('kind.relic') + ' · <span class="relic-rarity">' + nameOf('rarity', r.id) + '</span></small>' +
       '<b>' + esc(nameOf('relic', relic.id)) + '</b><p>' + esc(itemText('relic', relic, 'desc')) + '</p><p class="flavor">' + esc(itemText('relic', relic, 'flavor')) + '</p></div></div>';
   }
 
   function synergyBlock(c) {
     if (!c.synergies.length) return '';
-    return '<section class="synergies"><h4>' + T('card.synergy') + '</h4>' + c.synergies.map((id) => {
+    return '<section class="synergies"><h4>' + icon('synergy') + ' ' + T('card.synergy') + '</h4>' + c.synergies.map((id) => {
       const s = G.get('synergy', id);
-      return '<div><b>' + s.icon + ' ' + esc(nameOf('synergy', id)) + '</b><p>' + esc(itemText('synergy', s, 'desc')) + '</p></div>';
+      return '<div><b>' + esc(nameOf('synergy', id)) + '</b><p>' + esc(itemText('synergy', s, 'desc')) + '</p></div>';
     }).join('') + '</section>';
   }
 
@@ -330,15 +338,15 @@
     const f = G.formatOf(c.lore.format);
     const redact = (html) => (c.lore.format === 'archive' ? html.replace(/\[(?:SANSÜRLENDİ|DOĞRULANAMADI|REDACTED|UNVERIFIED)\]/g, '<mark>$&</mark>') : html);
     return '<section class="backstory' + (f ? ' doc doc-' + f.id : '') + '"><h4>' + T('card.backstory') + '</h4>' +
-      (f ? '<p class="doc-badge">' + f.icon + ' ' + f.name + '</p>' : '') +
-      (c.lore.format === 'archive' ? '<p class="doc-file">' + T('doc.file') + ': ' + esc(c.id.slice(-6).toUpperCase()) + '<br>' + T('doc.subject') + ': ' + esc(c.name) + '<br>' + T('doc.secrecy') + ': ' + nameOf('rarity', c.rarity).toUpperCase() + '</p>' : '') +
+      (f ? '<p class="doc-badge">' + f.name + '</p>' : '') +
+      (c.lore.format === 'archive' ? '<p class="doc-file">' + T('doc.file') + ': ' + fileNo(c) + '<br>' + T('doc.subject') + ': ' + esc(c.name) + '<br>' + T('doc.secrecy') + ': ' + nameOf('rarity', c.rarity).toUpperCase() + '</p>' : '') +
       c.lore.backstory.split(/\n+/).map((p) => '<p>' + redact(esc(p)) + '</p>').join('') + '</section>';
   }
 
   /* Hedef hâlâ kadrodaysa adı, onun kartını açan bir düğmedir. */
   function relationsHTML(c) {
     if (!c.lore.relations.length) return '';
-    return '<section class="relations"><h4>' + T('rel.title') + '</h4>' + c.lore.relations.map((r) => {
+    return '<section class="relations"><h4>' + icon('bond') + ' ' + T('rel.title') + '</h4>' + c.lore.relations.map((r) => {
       const target = state.roster.find((x) => x.id === r.targetId);
       return '<div><span class="tag bond">' + esc(r.kind) + '</span> ' +
         (target ? '<button type="button" class="link" data-rel="' + esc(target.id) + '">' + esc(target.name) + '</button>' : '<b title="' + T('rel.gone') + '">' + esc(r.targetName) + '</b>') +
@@ -346,13 +354,16 @@
     }).join('') + '</section>';
   }
 
+  /* Kimlik kartının üst şeridi: solda dosya numarası, sağda nadirlik damgası */
+  const fileStrip = (no, mark) => '<div class="file-strip"><span class="file-no">' + T('card.file') + ' #' + no + '</span>' + mark + '</div>';
+
   function cardHTML(c, editable) {
     const r = rarityOf(c);
     const talents = [c.talent, c.talent2].filter(Boolean).map((id) => trait('talent', id)).join('');
     const rec = c.record;
-    return '<article class="card" style="--rarity:' + r.color + '">' +
-      '<header>' + avatar(c) + '<div><span class="rarity">' + nameOf('rarity', r.id) + '</span> ' + bossBadge(c) + '<h3>' + esc(c.name) + '</h3><p class="title">“' + esc(c.title) + '”</p>' +
-      '<p class="kind">' + G.get('arch', c.arch).icon + ' ' + kindLine(c) + ' ' + elementChip(c.element) + (c.scale ? ' <span class="chip">' + T('card.power', { n: fmt(c.scale) }) + '</span>' : '') + '</p></div></header>' +
+    return '<article class="card" style="--rarity:' + r.color + '">' + fileStrip(fileNo(c), stamp(nameOf('rarity', r.id))) +
+      '<header>' + avatar(c, 112) + '<div>' + bossBadge(c) + '<h3>' + esc(c.name) + '</h3><p class="title">“' + esc(c.title) + '”</p>' +
+      '<p class="kind">' + kindLine(c) + ' ' + elementChip(c.element) + (c.scale ? ' <span class="chip">' + T('card.power', { n: fmt(c.scale) }) + '</span>' : '') + '</p></div></header>' +
       '<p class="race-desc">' + esc(itemText('race', G.get('race', c.race), 'desc')) + '</p>' +
       '<div class="stat-list">' + statRows(c.stats) + '</div>' +
       synergyBlock(c) +
@@ -360,9 +371,22 @@
       '<dl class="lore">' + LORE_FIELDS.filter((k) => c.lore[k]).map((k) => '<div><dt>' + T('lore.' + k) + '</dt><dd>' + esc(c.lore[k]) + '</dd></div>').join('') + '</dl>' +
       backstoryHTML(c) + relationsHTML(c) +
       '<footer>' + (editable ? '<span>' + T('card.record', rec) + '</span>' : '') +
-      '<div class="actions"><button type="button" data-act="copy">' + T('card.copy') + '</button>' +
+      '<div class="actions"><button type="button" data-act="copy">' + icon('copy') + ' ' + T('card.copy') + '</button>' +
       (editable ? '<span class="reroll"><select data-act="format" aria-label="' + T('card.formatLabel') + '"><option value="">' + T('card.random') + '</option>' + formatOptions() + '</select><button type="button" data-act="reroll">' + T('card.reroll') + '</button></span><button type="button" data-act="edit">' + T('card.edit') + '</button>' : '') + '</div></footer>' +
       '</article>';
+  }
+
+  /* Çark dönerken katman katman dolan boş sicil dosyası */
+  function draftHTML(d) {
+    const blank = '<span class="blank"></span>';
+    const value = (layerId) => (d[layerId] ? '<b>' + esc(nameOf(layerId, d[layerId])) + '</b>' : blank);
+    const stats = d.stats || {};
+    const r = d.rarity && G.get('rarity', d.rarity);
+    return '<article class="card draft"' + (r ? ' style="--rarity:' + r.color + '"' : '') + '>' + fileStrip('??????', r ? stamp(nameOf('rarity', r.id)) : '') +
+      '<header><span class="avatar">' + charSigil(d, 112) + '</span><div><h3>' + T('card.pending') + '</h3><p class="muted">' + T('card.empty') + '</p></div></header>' +
+      '<dl class="form">' + ['race', 'arch', 'element'].map((id) => '<div><dt>' + T('layer.' + id) + '</dt><dd>' + value(id) + '</dd></div>').join('') + '</dl>' +
+      '<div class="stat-list">' + G.STAT_IDS.map((id) => (stats[id] ? statRows(stats, [id]) : '<div class="stat"><span class="stat-name">' + icon(id) + ' ' + D.stats[id].name + '</span><span class="bar"></span><b class="stat-value muted">—</b><span></span></div>')).join('') + '</div>' +
+      '<dl class="form">' + ['talent', 'lineage', 'relic', 'weakness', 'chaos'].map((id) => '<div><dt>' + icon(id) + ' ' + T('kind.' + id) + '</dt><dd>' + value(id) + '</dd></div>').join('') + '</dl></article>';
   }
 
   async function copyCode(c) {
@@ -441,6 +465,7 @@
       c.lore.format = values.get('format') || null;
       onSave();
       mountCard(box, c, onSave);
+      A.stamp();
       toast(T('toast.loreSaved'));
     });
     form.querySelector('[data-act="cancel"]').addEventListener('click', () => mountCard(box, c, onSave));
@@ -482,52 +507,142 @@
   let wheelNow = null; /* çarkta duran katman: { layerId, options } */
   let wheelText = null; /* çarkın başlığını ve sonucunu aktif dilde veren işlev: [başlık, renk, sonuç] */
 
-  const sliceColor = (o, i) => o.color || (o.rarity ? G.get('rarity', o.rarity).color : 'hsl(' + Math.round(i * 137.5 % 360) + ' 48% 52%)');
+  /* Kadranın mürekkepleri: is, bordo, kurşun, patina, koyu okra, çivit */
+  const INKS = ['#1d1a16', '#3c1a1b', '#2b2c2d', '#1f3329', '#3d2d14', '#1f2637'];
+  const BRASS = '#c89b46';
+  /* Dilimin kendi rengi yalnızca dış kuşağa ve dipteki tona girer; nadirliği ve elementi bu gösterir. */
+  const sliceColor = (o) => o.color || (o.rarity ? G.get('rarity', o.rarity).color : null);
 
+  const WHEEL_FONT = '500 25px "IBM Plex Sans", system-ui, sans-serif';
+
+  /* Etiketi verilen genişliğe sığana dek kısaltır. */
+  function fitText(g, text, width) {
+    if (g.measureText(text).width <= width) return text;
+    while (text && g.measureText(text + '…').width > width) text = text.slice(0, -1);
+    return text.trimEnd() + '…';
+  }
+
+  /* Pirinç kasalı kader kadranı: dışta derece çentikleri, içte mürekkep dilimler, ortada perçinli göbek */
   function drawWheel(layerId, options) {
     wheelNow = { layerId, options };
     const cv = $('wheel');
     const g = cv.getContext('2d');
     const R = cv.width / 2;
+    const TAU = Math.PI * 2;
+    const rim = R - 40;  /* dilimlerin dış yarıçapı */
+    const hub = 58;
     const total = options.reduce((s, o) => s + o.weight, 0);
-    let a = 0;
-    g.clearRect(0, 0, cv.width, cv.height);
-    options.forEach((o, i) => {
-      const span = o.weight / total * Math.PI * 2;
+    const circle = (r, color, width) => {
       g.beginPath();
-      g.moveTo(R, R);
-      g.arc(R, R, R - 10, a, a + span);
-      g.closePath();
-      g.fillStyle = sliceColor(o, i);
-      g.fill();
-      g.fillStyle = i % 2 ? 'rgba(14,16,26,.42)' : 'rgba(14,16,26,.24)';
-      g.fill();
-      g.strokeStyle = '#0e101a';
-      g.lineWidth = 2;
+      g.arc(0, 0, r, 0, TAU);
+      g.strokeStyle = color;
+      g.lineWidth = width;
       g.stroke();
-      if (span * R > 34) {
+    };
+    const spoke = (angle, from, to, color, width) => {
+      g.beginPath();
+      g.moveTo(Math.cos(angle) * from, Math.sin(angle) * from);
+      g.lineTo(Math.cos(angle) * to, Math.sin(angle) * to);
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.stroke();
+    };
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.translate(R, R);
+
+    /* Kasa ve usturlap çentikleri: her 3 derecede bir, 15 ve 45 derecede uzayan */
+    g.beginPath();
+    g.arc(0, 0, R - 2, 0, TAU);
+    g.fillStyle = '#191510';
+    g.fill();
+    circle(R - 5, '#6b5226', 6);
+    circle(R - 10, BRASS, 1.5);
+    for (let i = 0; i < 120; i++) {
+      const major = i % 15 === 0;
+      const minor = i % 5 === 0;
+      spoke(i / 120 * TAU, rim + (major ? 4 : minor ? 11 : 17), R - 13, major ? BRASS : minor ? '#a07c3a' : '#5e4a26', major ? 4 : 2);
+    }
+
+    let a = 0;
+    const edges = [];
+    options.forEach((o, i) => {
+      const span = o.weight / total * TAU;
+      const tone = sliceColor(o);
+      /* Nadirlik ve element dilimi yalnızca kendi rengini taşır. Diğerlerinde son dilim ilkiyle yan yana gelir; aynı mürekkebe denk düşerse kaydırılır. */
+      const ink = o.color || layerId === 'rarity' ? '#1a1714' : INKS[(i === options.length - 1 && i % INKS.length === 0 && i ? i + 3 : i) % INKS.length];
+      const wedge = () => {
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.arc(0, 0, rim, a, a + span);
+        g.closePath();
+      };
+      wedge();
+      g.fillStyle = ink;
+      g.fill();
+      if (tone) {
+        wedge();
+        g.globalAlpha = 0.24;
+        g.fillStyle = tone;
+        g.fill();
+        g.globalAlpha = 1;
+        g.beginPath();
+        g.arc(0, 0, rim - 7, a, a + span);
+        g.strokeStyle = tone;
+        g.lineWidth = 12;
+        g.stroke();
+      }
+      if (span * rim > 30) {
         g.save();
-        g.translate(R, R);
         g.rotate(a + span / 2);
         g.textAlign = 'right';
         g.textBaseline = 'middle';
-        g.font = '600 25px "Segoe UI", system-ui, sans-serif';
-        g.shadowColor = '#000';
-        g.shadowBlur = 6;
-        g.fillStyle = '#fff';
-        const label = G.choiceName(layerId, o.id).replace(/ \(.*\)/, '');
-        g.fillText(label.length > 17 ? label.slice(0, 16) + '…' : label, R - 28, 0);
+        g.font = WHEEL_FONT;
+        g.fillStyle = '#e7dfd0';
+        g.fillText(fitText(g, G.choiceName(layerId, o.id).replace(/ \(.*\)/, ''), rim - hub - 50), rim - 30, 1);
         g.restore();
       }
+      edges.push(a);
       a += span;
     });
+    /* Teller bütün dilimlerden sonra çizilir, komşu dilim üstlerini örtmez. */
+    if (edges.length > 1) edges.forEach((angle) => spoke(angle, hub, rim, BRASS + '88', 2));
+    circle(rim, BRASS, 3);
+
+    /* Göbek: perçinli madalyon ve artı kılı */
     g.beginPath();
-    g.arc(R, R, 46, 0, Math.PI * 2);
-    g.fillStyle = '#0e101a';
+    g.arc(0, 0, hub, 0, TAU);
+    g.fillStyle = '#15120d';
     g.fill();
-    g.strokeStyle = '#3fd6b8';
-    g.lineWidth = 6;
-    g.stroke();
+    circle(hub, BRASS, 4);
+    circle(hub - 9, '#6b5226', 1.5);
+    circle(20, BRASS, 2);
+    for (let i = 0; i < 4; i++) {
+      const angle = i / 4 * TAU;
+      spoke(angle, 6, hub - 9, BRASS, 1.5);
+      g.beginPath();
+      g.arc(Math.cos(angle + TAU / 8) * 35, Math.sin(angle + TAU / 8) * 35, 5, 0, TAU);
+      g.fillStyle = '#a07c3a';
+      g.fill();
+    }
+  }
+
+  /* Dönen kadranın açısını her karede okur; ibrenin altındaki dilim değiştikçe tık sesi verir ve ibreyi titretir. */
+  function followPointer(options, total) {
+    const cv = $('wheel');
+    let last = null;
+    let frame = requestAnimationFrame(function look() {
+      const m = new DOMMatrix(getComputedStyle(cv).transform);
+      let left = (270 - Math.atan2(m.b, m.a) * 180 / Math.PI + 720) % 360 / 360 * total;
+      const slice = options.findIndex((o) => (left -= o.weight) < 0);
+      if (last !== null && slice !== last && cv.offsetParent) {
+        A.tick();
+        $('wheelPointer').animate([{ transform: 'rotate(-11deg)' }, { transform: 'rotate(0)' }], { duration: 110, easing: 'ease-out' });
+      }
+      last = slice;
+      frame = requestAnimationFrame(look);
+    });
+    return () => cancelAnimationFrame(frame);
   }
 
   async function animateWheel(roll, duration) {
@@ -544,17 +659,20 @@
     cv.style.transition = 'transform ' + duration + 'ms cubic-bezier(.12,.72,.14,1)';
     const degrees = 360 * Math.max(2, Math.round(duration / 450)) + (270 - landing);
     cv.style.transform = 'rotate(' + degrees + 'deg)';
+    const stopTicks = duration ? followPointer(roll.options, total) : () => {};
     await sleep(duration + 60);
+    stopTicks();
   }
 
   function renderLayers() {
     $('layerList').innerHTML = G.layersFor(draft).map((layer, i) => {
       const r = rolls[i];
+      const no = '<i>' + String(i + 1).padStart(2, '0') + '.</i>';
       const label = '<span' + (layer.color ? ' class="family" style="color:' + layer.color + '"' : '') + '>' + esc(layer.name) + '</span>';
-      if (!r) return '<li class="' + (i === rolls.length ? 'next' : '') + '">' + label + '<b>?</b></li>';
-      const color = r.choice.rarity ? ' style="color:' + G.get('rarity', r.choice.rarity).color + '"' : '';
+      if (!r) return '<li class="' + (i === rolls.length ? 'next' : '') + '">' + no + label + '<b>—</b></li>';
+      const color = r.choice.rarity ? ' class="rarity" style="--rarity:' + G.get('rarity', r.choice.rarity).color + '"' : '';
       const bend = r.influence > 1.15 ? '<em class="up">▲ x' + dec(r.influence, 1) + '</em>' : r.influence < 0.87 ? '<em class="down">▼ x' + dec(r.influence, 2) + '</em>' : '';
-      return '<li class="done">' + label + '<b' + color + '>' + (r.choice.icon ? r.choice.icon + ' ' : '') + esc(G.choiceName(r.layerId, r.choice.id)) + '</b><small>' + pct(dec(r.chance * 100, 1)) + '</small>' + bend + '</li>';
+      return '<li class="done">' + no + label + '<b' + color + '>' + esc(G.choiceName(r.layerId, r.choice.id)) + '</b><small>' + pct(dec(r.chance * 100, 1)) + '</small>' + bend + '</li>';
     }).join('');
   }
 
@@ -563,11 +681,12 @@
     rolls = [];
     created = null;
     renderSaveButton();
-    $('draftCard').className = 'empty';
-    $('draftCard').innerHTML = '<p>' + T('card.empty') + '</p>';
-    redraws.set($('draftCard'), () => { $('draftCard').innerHTML = '<p>' + T('card.empty') + '</p>'; });
+    renderDraft();
+    redraws.set($('draftCard'), renderDraft);
     prepareWheel();
   }
+
+  function renderDraft() { $('draftCard').innerHTML = draftHTML(draft); }
 
   function renderSaveButton() {
     const saved = state.roster.includes(created);
@@ -614,6 +733,7 @@
     });
     announce();
     renderSaveButton();
+    if (c.synergies.length) A.rare('legendary');
     if (c.synergies.length) toast(T('toast.synergy', { ad: c.synergies.map((id) => nameOf('synergy', id)).join(' + ') }), true);
   }
 
@@ -638,6 +758,9 @@
       rolls.push(roll);
       setWheelLayer(index, (name) => name + ': ' + G.choiceName(layer.id, roll.choice.id));
       renderLayers();
+      renderDraft();
+      A.stamp();
+      A.rare(roll.choice.rarity);
       left = layers.length - rolls.length;
       if (all) await sleep(450);
     } while (all && left);
@@ -655,6 +778,8 @@
     });
     renderLayers();
     finishDraft();
+    A.stamp();
+    if (!created.synergies.length) A.rare(created.rarity);
   }
 
   function saveCreated() {
@@ -663,6 +788,7 @@
     save();
     renderRoster();
     renderSaveButton();
+    A.stamp();
     toast(T('toast.joined', { ad: created.name }));
   }
 
@@ -671,19 +797,19 @@
 
   /* Savaşçının yetenek, soy gücü, yadigâr, sinerji, zayıflık ve kaos etiketleri; açıklamaları açıklama kutusunda görünür. */
   function traitTags(c) {
-    const chip = (kind, icon, id) => '<span class="tag src-' + kind + '"' + tipFocus(kind + ':' + id) + '>' + icon + ' ' + esc(nameOf(kind, id)) + '</span>';
-    return [c.talent, c.talent2].filter(Boolean).map((id) => chip('talent', '✦', id))
-      .concat((c.extraTalents || []).map((id) => chip('talent', '👑', id)))
-      .concat(c.lineage ? chip('lineage', G.get('family', c.lineageFamily).icon, c.lineage) : [])
-      .concat(c.relic ? chip('relic', G.get('relic', c.relic).icon, c.relic) : [])
-      .concat((c.synergies || []).map((id) => chip('synergy', '✨', id)))
-      .concat(c.weakness ? chip('weakness', '▼', c.weakness) : [])
-      .concat(c.chaos && c.chaos !== 'dud' ? chip('chaos', G.get('chaos', c.chaos).icon, c.chaos) : []).join('');
+    const chip = (kind, mark, id) => '<span class="tag src-' + kind + '"' + tipFocus(kind + ':' + id) + '>' + icon(mark) + ' ' + esc(nameOf(kind, id)) + '</span>';
+    return [c.talent, c.talent2].filter(Boolean).map((id) => chip('talent', 'talent', id))
+      .concat((c.extraTalents || []).map((id) => chip('talent', 'boss', id)))
+      .concat(c.lineage ? chip('lineage', c.lineageFamily, c.lineage) : [])
+      .concat(c.relic ? chip('relic', c.relic, c.relic) : [])
+      .concat((c.synergies || []).map((id) => chip('synergy', 'synergy', id)))
+      .concat(c.weakness ? chip('weakness', 'weakness', c.weakness) : [])
+      .concat(c.chaos && c.chaos !== 'dud' ? chip('chaos', 'chaos', c.chaos) : []).join('');
   }
 
   function createArena(root) {
     root.classList.add('arena');
-    root.innerHTML = '<div class="fighters"><div class="fighter"></div><div class="fighter"></div></div><div class="log" role="log" aria-live="off" tabindex="0" data-i18n-label="arena.log"></div>';
+    root.innerHTML = '<div class="fighters"><div class="fighter"></div><div class="fighter"></div></div><h3 class="log-title" data-i18n="arena.log"></h3><div class="log" role="log" aria-live="off" tabindex="0" data-i18n-label="arena.log"></div>';
     translateStatic(root);
     const panels = root.querySelectorAll('.fighter');
     const logBox = root.querySelector('.log');
@@ -713,7 +839,7 @@
         const c = fighters[i];
         const rarity = c.rarity ? nameOf('rarity', c.rarity) : nameOf('talent', D.endlessTalent.id);
         panel.className = 'fighter'; /* önceki savaşın efektlerini siler */
-        panel.style.setProperty('--rarity', c.rarity ? rarityOf(c).color : '#3fd6b8');
+        panel.style.setProperty('--rarity', c.rarity ? rarityOf(c).color : '#5d9c7e');
         panel.innerHTML = '<div class="f-head">' + avatar(c) + '<div><small class="rarity">' + rarity + '</small><b class="side' + i + '">' + esc(c.name) + '</b><small>' +
           (c.race ? kindLine(c) : T('arena.adapting')) + '</small></div></div>' +
           '<div class="f-chips">' + bossBadge(c) + '<span class="f-el">' + elementChip(c.element) + '</span>' + traitTags(c) + '</div>' +
@@ -737,18 +863,18 @@
       const panel = panels[i];
       const max = fighters[i].stats.hp;
       const share = ev.hp[i] / max * 100;
-      panel.querySelector('.hp-fill').style.width = share + '%';
+      panel.querySelector('.hp-fill').style.transform = 'scaleX(' + share / 100 + ')';
       panel.querySelector('.hp').classList.toggle('low', share < 30);
-      panel.querySelector('.hp-shield').style.width = Math.min(100, ev.shield[i] / max * 100) + '%';
+      panel.querySelector('.hp-shield').style.transform = 'scaleX(' + Math.min(1, ev.shield[i] / max) + ')';
       panel.querySelector('.hp span').textContent = fmt(ev.hp[i]) + ' / ' + fmt(max) + (ev.shield[i] > 0 ? ' (+' + fmt(ev.shield[i]) + ')' : '');
-      setBox(panel.querySelector('.f-status'), ev.st[i].map((s) => '<span class="tag st-' + s.id + '"' + tipFocus('status:' + s.id + ':' + s.v + ':' + s.turns) + '>' + D.statuses[s.id].icon + ' ' + itemText('status', D.statuses[s.id], 'name') + (s.v ? ' x' + Math.round(s.v) : '') + '</span>').join(''));
+      setBox(panel.querySelector('.f-status'), ev.st[i].map((s) => '<span class="tag st-' + s.id + '"' + tipFocus('status:' + s.id + ':' + s.v + ':' + s.turns) + '>' + icon(s.id) + ' ' + itemText('status', D.statuses[s.id], 'name') + (s.v ? ' x' + Math.round(s.v) : '') + '</span>').join(''));
       setBox(panel.querySelector('.f-el'), elementChip(ev.element[i]));
     }
 
     function line(ev) {
       lines.push(ev);
       const p = document.createElement('p');
-      p.className = 'ev ev-' + ev.type;
+      p.className = 'ev ev-' + ev.type + (ev.fx === 'crit' ? ' ev-crit' : '');
       p.innerHTML = ev.html;
       return p;
     }
@@ -786,6 +912,8 @@
         paint(0, events[i]);
         paint(1, events[i]);
         flash(events[i]);
+        /* Anında modda buraya gelinmez. Başka sekmede süren savaş duyulmaz. */
+        if (events[i].type === 'hit' && root.offsetParent) A.hit(events[i].fx === 'crit');
         await sleep((EVENT_MS[events[i].type] || 380) / state.settings.speed);
       }
     }
@@ -827,7 +955,7 @@
     $('rosterGrid').innerHTML = list.map((c) => {
       const r = c.record;
       return '<article class="mini" style="--rarity:' + rarityOf(c).color + '" data-id="' + esc(c.id) + '">' +
-        '<div class="f-head">' + avatar(c) + '<div><small class="rarity">' + nameOf('rarity', c.rarity) + (r.goat ? ' · 🏆 ' + r.goat : '') + '</small><b>' + esc(c.name) + '</b><small>' + kindLine(c) + '</small></div></div>' +
+        '<div class="f-head">' + avatar(c) + '<div><small class="rarity">' + nameOf('rarity', c.rarity) + (r.goat ? ' · ' + icon('trophy') + ' ' + r.goat : '') + '</small><b>' + esc(c.name) + '</b><small>' + kindLine(c) + '</small></div></div>' +
         '<p class="title">“' + esc(c.title) + '”</p>' +
         '<ul class="f-tiers">' + tierItems(c.stats, tipAttr) + '</ul>' +
         '<p class="record"><span>' + T('roster.wins') + ' <b>' + r.w + '</b></span><span>' + T('roster.losses') + ' <b>' + r.l + '</b></span><span>Endless <b>' + r.endless + '</b></span></p>' +
@@ -926,10 +1054,10 @@
     if (!t) return;
     const current = M.currentMatch(t);
     const slot = (m, c) => '<span class="' + (m.winner ? (m.winner === c ? 'win' : 'lose') : '') + '"' + (c ? ' style="--rarity:' + rarityOf(c).color + '"' : '') + '>' +
-      (c ? G.get('race', c.race).icon + ' ' + esc(c.name) + (c.guest ? ' <small>' + T('tour.guest') + '</small>' : '') : '—') + '</span>';
+      (c ? charSigil(c, 18) + ' ' + esc(c.name) + (c.guest ? ' <small>' + T('tour.guest') + '</small>' : '') : '—') + '</span>';
     $('bracket').innerHTML = t.rounds.map((matches, i) => '<div class="round"><h3>' + M.roundName(t, i) + '</h3><div class="matches">' +
       matches.map((m) => '<div class="match' + (m === current ? ' current' : '') + '">' + slot(m, m.a) + slot(m, m.b) + '</div>').join('') + '</div></div>').join('') +
-      (t.champion ? '<div class="round champion"><h3>' + T('tour.champion') + '</h3><div class="matches"><div class="match"><span class="win" style="--rarity:' + rarityOf(t.champion).color + '">🏆 ' + esc(t.champion.name) + '</span></div></div></div>' : '');
+      (t.champion ? '<div class="round champion"><h3>' + T('tour.champion') + '</h3><div class="matches"><div class="match"><span class="win" style="--rarity:' + rarityOf(t.champion).color + '">' + icon('trophy') + ' ' + esc(t.champion.name) + '</span></div></div></div>' : '');
     const box = $('bracket').querySelector('.current');
     if (box) $('bracket').scrollLeft = Math.max(0, box.offsetLeft - 40);
   }
@@ -1036,11 +1164,11 @@
       return '<li class="rebirth">' + T(e.manual ? 'adv.manual' : 'adv.killed', { n: e.stage, ad: esc(e.foe) }) + ' ' + T('adv.adaptation') + ' x' + dec(e.before, 2) + ' → <b class="heal">x' + dec(e.after, 2) + '</b>' +
         (e.essence ? ' · <span class="essence">' + T('adv.essence', { n: fmt(e.essence) }) + '</span>' : '') + '</li>';
     }
-    return '<li><small>Stage ' + e.stage + '</small> ' + (e.boss ? '👑 ' : '') + T('adv.won', { ad: esc(e.foe), stat: D.stats[e.dominant].name, why: T('growth.' + e.dominant) }) + ' ' +
+    return '<li><small>Stage ' + e.stage + '</small> ' + (e.boss ? icon('boss') + ' ' : '') + T('adv.won', { ad: esc(e.foe), stat: D.stats[e.dominant].name, why: T('growth.' + e.dominant) }) + ' ' +
       Object.entries(e.gains).map(([id, v]) => '<b class="heal">+' + fmt(v) + ' ' + D.stats[id].name + '</b>').join(' ') +
       (e.second ? ' <small>' + T('adv.dual', { stat: D.stats[e.second].name }) + '</small>' : '') +
-      (e.talent ? ' <span class="tag src-talent"' + tipAttr('talent:' + e.talent) + '>👑 ' + T('adv.absorbed', { ad: esc(nameOf('talent', e.talent)) }) + '</span>' : '') +
-      (e.relic ? ' <span class="tag src-relic"' + tipAttr('relic:' + e.relic) + '>' + G.get('relic', e.relic).icon + ' ' + T('adv.equipped', { ad: esc(nameOf('relic', e.relic)) }) + '</span>' : '') + '</li>';
+      (e.talent ? ' <span class="tag src-talent"' + tipAttr('talent:' + e.talent) + '>' + icon('boss') + ' ' + T('adv.absorbed', { ad: esc(nameOf('talent', e.talent)) }) + '</span>' : '') +
+      (e.relic ? ' <span class="tag src-relic"' + tipAttr('relic:' + e.relic) + '>' + icon(e.relic) + ' ' + T('adv.equipped', { ad: esc(nameOf('relic', e.relic)) }) + '</span>' : '') + '</li>';
   }
 
   function renderEvolution() {
@@ -1050,7 +1178,7 @@
       const level = adv.evolution[e.id];
       const cost = M.evolutionCost(adv, e.id);
       const endless = e.max === Infinity;
-      return '<div class="evo' + (level ? ' owned' : '') + (endless ? ' endless' : '') + '"><div class="evo-head"><b>' + e.icon + ' ' + itemText('evolution', e, 'name') + '</b>' +
+      return '<div class="evo' + (level ? ' owned' : '') + (endless ? ' endless' : '') + '"><div class="evo-head"><b>' + icon(e.id) + ' ' + itemText('evolution', e, 'name') + '</b>' +
         (endless ? '<span class="evo-level">' + T('evo.level', { n: level }) + '</span></div>' : '<small>' + level + ' / ' + e.max + '</small></div>' +
         '<div class="pips" aria-hidden="true">' + Array.from({ length: e.max }, (_, i) => '<i' + (i < level ? ' class="on"' : '') + '></i>').join('') + '</div>') + '<p>' + itemText('evolution', e, 'desc') + '</p>' +
         '<button type="button" class="small" data-evo="' + e.id + '"' + (cost === null || cost > adv.essence ? ' disabled' : '') + '>' + (cost === null ? T('evo.max') : T('evo.buy', { n: fmt(cost) })) + '</button></div>';
@@ -1058,13 +1186,13 @@
 
     const slots = M.talentSlots(adv);
     setHTML('advAbsorbed', '<small>' + T('adv.talents', { n: adv.absorbedTalents.length, max: slots }) + '</small>' +
-      (adv.absorbedTalents.map((id) => '<span class="tag src-talent"' + tipFocus('talent:' + id) + '>👑 ' + esc(nameOf('talent', id)) + '</span>').join('') ||
+      (adv.absorbedTalents.map((id) => '<span class="tag src-talent"' + tipFocus('talent:' + id) + '>' + icon('boss') + ' ' + esc(nameOf('talent', id)) + '</span>').join('') ||
         '<span class="muted">' + T('adv.noTalents', { n: Math.ceil(adv.stage / 10) * 10 }) + '</span>'));
     const relic = adv.absorbedRelic && G.get('relic', adv.absorbedRelic);
     setHTML('advRelic', '<small>' + T('adv.relic') + '</small>' +
-      (relic ? '<span class="tag src-relic"' + tipFocus('relic:' + relic.id) + '>' + relic.icon + ' ' + esc(nameOf('relic', relic.id)) + '</span>' : '<span class="muted">' + T('adv.noRelic') + '</span>'));
+      (relic ? '<span class="tag src-relic"' + tipFocus('relic:' + relic.id) + '>' + icon(relic.id) + ' ' + esc(nameOf('relic', relic.id)) + '</span>' : '<span class="muted">' + T('adv.noRelic') + '</span>'));
     setHTML('advElement', adv.evolution.element
-      ? '<small>' + T('adv.element') + '</small>' + D.elements.map((e) => '<button type="button" data-el="' + e.id + '" style="--c:' + e.color + '" aria-pressed="' + (e.id === adv.element) + '">' + e.icon + ' ' + nameOf('element', e.id) + '</button>').join('')
+      ? '<small>' + T('adv.element') + '</small>' + D.elements.map((e) => '<button type="button" data-el="' + e.id + '" style="--c:' + e.color + '" aria-pressed="' + (e.id === adv.element) + '">' + icon(e.id) + ' ' + nameOf('element', e.id) + '</button>').join('')
       : '<small>' + T('adv.elementLocked') + '</small>');
   }
 
@@ -1072,9 +1200,10 @@
     const a = state.adventure.autopsy;
     if (!a) { setHTML('advAutopsy', '<p class="muted">' + T('autopsy.none') + '</p>'); return; }
     const w = G.get('weakness', a.foe.weakness);
-    setHTML('advAutopsy', '<div class="autopsy" style="--rarity:' + rarityOf(a.foe).color + '"><div class="f-head">' + avatar(a.foe) +
+    setHTML('advAutopsy', '<div class="autopsy" style="--rarity:' + rarityOf(a.foe).color + '">' +
+      '<div class="file-strip"><span class="file-no">' + T('autopsy.case') + ' #' + String(state.adventure.rebirths).padStart(4, '0') + '</span>' + stamp(T('autopsy.stamp'), 'dead') + '</div><div class="f-head">' + avatar(a.foe, 72) +
       '<div><small>' + T('autopsy.cause') + '</small><b>' + esc(a.foe.name) + '</b><span class="title">“' + esc(a.foe.title) + '”</span><small>' + kindLine(a.foe) + ' ' + bossBadge(a.foe) + '</small></div></div>' +
-      '<p class="weak">' + T('autopsy.weakness') + ': <span class="tag src-weakness"' + tipFocus('weakness:' + w.id) + '>▼ ' + esc(nameOf('weakness', w.id)) + '</span> <small>' + esc(itemText('weakness', w, 'desc')) + '</small></p>' +
+      '<p class="weak">' + T('autopsy.weakness') + ': <span class="tag src-weakness"' + tipFocus('weakness:' + w.id) + '>' + icon('weakness') + ' ' + esc(nameOf('weakness', w.id)) + '</span> <small>' + esc(itemText('weakness', w, 'desc')) + '</small></p>' +
       '<div class="tiles">' + tile(T('autopsy.stage'), a.stage) + tile(T('autopsy.essence'), '+' + fmt(a.essence)) + tile(T('autopsy.kills'), a.kills) +
       tile(T('autopsy.top'), a.topStat ? D.stats[a.topStat].name + ' +' + fmt(a.topAmount) : T('autopsy.nothing')) + tile(T('autopsy.maxHit'), fmt(a.maxHit)) + '</div>' +
       '<button type="button" class="small" data-act="killer">' + T('autopsy.card') + '</button></div>');
@@ -1148,6 +1277,7 @@
     if (advBusy) arenaAdventure.skip(); /* süren savaşın sonucunu adventureLoop yok sayar */
     else arenaAdventure.show(M.adventurer(adv), adv.foe);
     renderAdventure();
+    A.rebirth();
     toast(T('toast.early', { n: fmt(entry.essence), mult: dec(entry.after, 2) }));
   }
 
@@ -1163,6 +1293,7 @@
       /* Anında modda saniyede birkaç savaş olur; tüm kaydı en çok saniyede bir yaz. */
       if (entry.type === 'rebirth' || !adv.auto || Date.now() - adv.lastSeen >= 1000) save();
       renderAdventure(entry);
+      if (entry.type === 'rebirth' && !$('tab-adventure').hidden) A.rebirth();
       if (entry.type === 'rebirth') toast(T('toast.rebirth', { mult: dec(entry.after, 2) }));
       if (adv.auto) await pause();
     }
@@ -1181,6 +1312,13 @@
 
   function renderSpeed() {
     document.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.speed) === state.settings.speed));
+  }
+
+  function renderSound() {
+    const on = state.settings.sound;
+    $('btnSound').innerHTML = icon(on ? 'sound' : 'mute') + ' ' + T('sound.label');
+    $('btnSound').setAttribute('aria-pressed', on);
+    A.setEnabled(on);
   }
 
   function renderLangButtons() {
@@ -1213,6 +1351,7 @@
     document.documentElement.lang = I18N.lang();
     translateStatic(document);
     renderLangButtons();
+    renderSound();
   }
 
   function init() {
@@ -1236,6 +1375,12 @@
       document.querySelectorAll('[data-size]').forEach((x) => x.setAttribute('aria-pressed', x === b));
     }));
 
+    $('modalClose').innerHTML = icon('close');
+    $('btnSound').addEventListener('click', () => {
+      state.settings.sound = !state.settings.sound;
+      save();
+      renderSound();
+    });
     $('btnExport').addEventListener('click', exportSave);
     $('btnImport').addEventListener('click', () => $('importFile').click());
     $('importFile').addEventListener('change', (ev) => {
@@ -1285,6 +1430,8 @@
     renderEndless();
     arenaAdventure.show(M.adventurer(state.adventure), state.adventure.foe);
     renderAdventure();
+    /* Yazı tipi sonradan gelir; gelince kadran onunla yeniden çizilir. */
+    document.fonts.addEventListener('loadingdone', () => { if (!spinning) drawWheel(wheelNow.layerId, wheelNow.options); });
     if (away) showAwayReport(away);
     if (state.adventure.auto) adventureLoop();
   }

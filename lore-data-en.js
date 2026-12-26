@@ -1,4 +1,4 @@
-/* lore-data-en.js — v1.5b
+/* lore-data-en.js — v2.0
  * lore-data.js'in İngilizcesi: aynı şema, aynı kimlikler, aynı etiketler; metinler çeviri değil uyarlamadır.
  * Dil İngilizceyken generator.js ve combat.js bütün lore metinlerini buradan çeker.
  *
@@ -23,7 +23,7 @@ window.ProjectIdle.loreDataEn = {
   /* ------------------------------------------------------------------ BELGE FORMATLARI (5 format, 130 şablon) */
   formats: [
     {
-      id: 'tavern', name: 'Tavern Rumor', icon: '🍺', tags: ['kaos', 'vahsi', 'guc', 'neutral', 'fire'],
+      id: 'tavern', name: 'Tavern Rumor', tags: ['kaos', 'vahsi', 'guc', 'neutral', 'fire'],
       openings: [
         'Sit, sit, I’ll tell you about {ad}. Just keep your voice down; the last man who shouted that name left behind a chair nobody will use. Born {yurt}, they say, if you can call it born. The midwife needed two days to get the door open. As for the strength: {koken} Don’t believe me? Ask the innkeeper. Pay your tab first.',
         'The miller’s brother-in-law saw it with his own eyes. Door opens, in walks {irk:a}, and every dog in the room goes under a table. Nobody asked for a name. Somebody at the back whispered “{lakap},” and the whole tavern remembered, all at once, that they’d left a stove on. That was {ad}.',
@@ -58,7 +58,7 @@ window.ProjectIdle.loreDataEn = {
       ]
     },
     {
-      id: 'archive', name: 'Guild Archive Record', icon: '📁', tags: ['tekno', 'neutral', 'kozmik', 'savunma'],
+      id: 'archive', name: 'Guild Archive Record', tags: ['tekno', 'neutral', 'kozmik', 'savunma'],
       openings: [
         'Subject: {ad}. Known alias: “{lakap}.” Declared species: {irk}. Declared occupation: {arketip}. Both declarations were made while maintaining eye contact with the clerk. Source of power: {koken} [UNVERIFIED]',
         'This file was opened after the previous three files became unusable due to [REDACTED]. {ad} was first sighted {yurt}. The officer responsible for the sighting requested early retirement. The request was approved the same day, by everyone.',
@@ -93,7 +93,7 @@ window.ProjectIdle.loreDataEn = {
       ]
     },
     {
-      id: 'diary', name: 'Torn Diary Page', icon: '📖', tags: ['ruh', 'zaman', 'light', 'water', 'nature'],
+      id: 'diary', name: 'Torn Diary Page', tags: ['ruh', 'zaman', 'light', 'water', 'nature'],
       openings: [
         'They called me “{lakap}” again today. I told them my name is {ad}. They said it makes no difference. It does. My mother gave me one of them. A gravedigger gave me the other.',
         'The ink is about to freeze, so I’ll be brief. I remember two things from my years {yurt}: the sound of the door, and the sound behind the door. When people ask about my power I show them what the village clerk wrote: {koken} He left things out. He didn’t make anything up.',
@@ -128,7 +128,7 @@ window.ProjectIdle.loreDataEn = {
       ]
     },
     {
-      id: 'confession', name: 'Confession of a Defeated Foe', icon: '🩸', tags: ['kan', 'dark', 'kritik', 'zehir', 'hiz'],
+      id: 'confession', name: 'Confession of a Defeated Foe', tags: ['kan', 'dark', 'kritik', 'zehir', 'hiz'],
       openings: [
         'Write this down, scribe. My hand shakes, but my tongue is still my own. The one who beat me was {ad}. There were seven of us when I started my sentence. By the time I finished it, there was nobody left to call “us.”',
         'This isn’t a confession, it’s a warning. I thought “{lakap}” was a story for children. Stories don’t knock. This one knocked, waited, and thanked me when I opened the door.',
@@ -163,7 +163,7 @@ window.ProjectIdle.loreDataEn = {
       ]
     },
     {
-      id: 'prophecy', name: 'Forbidden Prophecy', icon: '🕯️', tags: ['kutsal', 'buyu', 'kozmik', 'zaman'],
+      id: 'prophecy', name: 'Forbidden Prophecy', tags: ['kutsal', 'buyu', 'kozmik', 'zaman'],
       openings: [
         'On the night three moons set together, a sound shall be heard {yurt}. It shall be neither weeping nor laughter. The midwives shall flee with unwashed hands. And the child shall be called {ad}, for even the stones will accept no other name.',
         'Hear me, breaker of the seal! Before {ad} comes, the wells fall silent. After, the wells begin to talk. This line was written, and struck out, and came back by itself: {koken}',

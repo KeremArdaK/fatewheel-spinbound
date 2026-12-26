@@ -1,4 +1,4 @@
-/* modes.js — v1.5b
+/* modes.js — v2.0
  * Turnuva, Endless ve Adventure kuralları. Durum nesneleri üzerinde çalışır; DOM ve kayıt ui.js'te. */
 (function (PI) {
   'use strict';

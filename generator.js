@@ -1,4 +1,4 @@
-/* generator.js — v1.5b
+/* generator.js — v2.0
  * Koşullu ağırlıklı RNG motoru ve prosedürel lore üretici. DOM'a dokunmaz. */
 (function (PI) {
   'use strict';
@@ -129,7 +129,7 @@
   function layersFor(draft) {
     const family = get('family', draft.lineageFamily);
     return LAYERS.map((id) => (id === 'lineage' && family
-      ? { id, name: family.icon + ' ' + I18N.t('layer.family', { ad: nameOf('family', family.id) }), color: family.color }
+      ? { id, name: I18N.t('layer.family', { ad: nameOf('family', family.id) }), color: family.color }
       : { id, name: I18N.t('layer.' + id) }));
   }
 
@@ -184,7 +184,7 @@
         weight *= likeFactor(x.tags, draft);
         if (x.rarity) weight *= Math.pow(0.7 + 0.4 * charRarity, rarityIndex(x.rarity));
       }
-      return { id: x.id, icon: x.icon, rarity: layerId === 'rarity' ? x.id : x.rarity, color: x.color, base, weight };
+      return { id: x.id, rarity: layerId === 'rarity' ? x.id : x.rarity, color: x.color, base, weight };
     });
   }
 

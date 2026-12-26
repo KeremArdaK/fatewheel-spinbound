@@ -1,4 +1,4 @@
-/* combat.js — v1.5b
+/* combat.js — v2.0
  * Sıra tabanlı otomatik savaş motoru. Savaşı anında hesaplar ve olay listesi döndürür;
  * canlı oynatma ui.js'in işidir. Tüm formüller orana dayalıdır, her güç ölçeğinde çalışır.
  * Log satırları okundukları an aktif dilde kurulur; dil değişince eski satırlar da çevrilir. */
@@ -8,6 +8,7 @@
   const G = PI.generator;
   const I18N = PI.i18n;
   const T = I18N.t;
+  const icon = (name) => PI.sigils.icon(name);
   const { clamp, rand, pick, esc, fmt, ek, lowerFirst } = PI.util;
 
   const COLLAPSE_ROUND = 26; /* bu turdan sonra arena çöker ve savaş kesin biter */
@@ -149,7 +150,7 @@
         power: Math.max(cur ? cur.power : 0, stat(source, 'str'))
       };
       const stacks = S.stack ? ' (x' + Math.round(f.st[id].v) + ')' : '';
-      log('status', 'c.status', { icon: S.icon, ad: who(f), tag: () => statusTag(id, statusName(id) + stacks), src: () => (entry ? ' ' + srcTag(entry) : '') }, f, 'status');
+      log('status', 'c.status', { icon: () => icon(id), ad: who(f), tag: () => statusTag(id, statusName(id) + stacks), src: () => (entry ? ' ' + srcTag(entry) : '') }, f, 'status');
     }
 
     function tickDot(f, id) {
@@ -158,7 +159,7 @@
       if (!s || f.hp <= 0) return;
       const dmg = S.dmg * s.v * s.power * (1 + mod(f, 'taken_' + id));
       hurt(f, dmg, true);
-      log('dot', 'c.dot', { icon: S.icon, ad: who(f), tag: () => statusTag(id, statusName(id)), n: num('dmg', dmg) }, f, 'hit');
+      log('dot', 'c.dot', { icon: () => icon(id), ad: who(f), tag: () => statusTag(id, statusName(id)), n: num('dmg', dmg) }, f, 'hit');
       checkDeath(f);
     }
 
@@ -169,14 +170,14 @@
 
     /* ------------------------------------------------------------ SAVAŞ NARASI */
     /* Listeden bir replik seçer; dil değişince öbür dilin aynı sıradaki repliği okunur. */
-    function sayLine(type, icon, list, value, f) {
+    function sayLine(type, mark, list, value, f) {
       const roll = Math.random();
-      log(type, () => icon + I18N.fill(list()[Math.floor(roll * list().length)], value), null, f);
+      log(type, () => (mark ? icon(mark) + ' ' : '') + I18N.fill(list()[Math.floor(roll * list().length)], value), null, f);
     }
 
     function warCry(f, occasion) {
       const cry = ((f.char.lore && f.char.lore.warCry) || '').trim();
-      if (cry) sayLine('lore', '📣 ', () => G.activeLore().cries[occasion], (key, suffix) => (key === 'ad' ? nm(f, suffix) : esc(cry)), f);
+      if (cry) sayLine('lore', 'cry', () => G.activeLore().cries[occasion], (key, suffix) => (key === 'ad' ? nm(f, suffix) : esc(cry)), f);
     }
 
     /* ------------------------------------------------------------ ETKİ YORUMLAYICI */
@@ -287,7 +288,7 @@
         const next = D.elements.find((x) => x.beats.includes(foe.element)) || pick(D.elements);
         if (next.id === f.element) return;
         f.element = next.id;
-        say(f, entry, 'c.shift', { el: () => next.icon + ' ' + G.nameOf('element', next.id) });
+        say(f, entry, 'c.shift', { el: () => icon(next.id) + ' ' + G.nameOf('element', next.id) });
       }
     };
 
@@ -354,8 +355,8 @@
       const notes = [];
       if (crit) notes.push(() => tag('crit', T('c.critTag')));
       if (elem > 1) {
-        const icon = G.get('element', att.element).icon;
-        notes.push(() => tag('adv', icon + ' ' + T('c.advTag', { v: change(elem - 1) })));
+        const element = att.element;
+        notes.push(() => tag('adv', icon(element) + ' ' + T('c.advTag', { v: change(elem - 1) })));
       }
       if (elem < 1) notes.push(() => tag('dis', T('c.disTag')));
       if (def.shield > 0) notes.push(() => tag('shield', T('c.shieldTag')));
@@ -431,7 +432,7 @@
     function clash(f) {
       const bond = bondOf(f);
       const words = { iliski: tag('bond', esc(bond.kind)), metin: esc(bond.text) };
-      sayLine('clash', '🕸️ ', () => G.activeLore().clashes, (key, suffix) => (words[key] || nm(key === 'ad' ? f : foeOf(f), suffix)), f);
+      sayLine('clash', 'bond', () => G.activeLore().clashes, (key, suffix) => (words[key] || nm(key === 'ad' ? f : foeOf(f), suffix)), f);
     }
 
     const bonded = [A, B].filter(bondOf);

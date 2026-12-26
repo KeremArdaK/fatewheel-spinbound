@@ -4,13 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Fatewheel: Spinbound v1.5b</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎡</text></svg>">
-  <link rel="stylesheet" href="style.css">
+  <title>Fatewheel: Spinbound v2.0</title>
+  <meta name="theme-color" content="#0e0d0b">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230e0d0b'/><g fill='none' stroke='%23c89b46' stroke-width='2'><circle cx='16' cy='17' r='11'/><path d='M16 6v22M5 17h22M8.2 9.2l15.6 15.6M23.8 9.2 8.2 24.8'/></g><path d='M12 1h8l-4 9z' fill='%23c43b35'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- media="print": yazı tipi sunucusu yanıt vermese de sayfa beklemez, yerel yedeklerle açılır -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="style.css?v=2.0">
 </head>
 <body>
   <header class="topbar">
-    <h1 class="brand">Fatewheel: Spinbound <small>v1.5b</small></h1>
+    <div class="masthead">
+      <p class="imprint">GUILD REGISTRY // <span lang="tr">LONCA SİCİLİ</span></p>
+      <h1 class="brand">Fatewheel: Spinbound <small>v2.0</small></h1>
+    </div>
     <nav class="tabs" aria-label="Oyun modları" data-i18n-label="nav.modes">
       <button type="button" data-tab="create" aria-current="page" data-i18n="tab.create">Oluşturucu</button>
       <button type="button" data-tab="roster"><span data-i18n="tab.roster">Kadro ve Turnuva</span> <span id="rosterCount" class="count">0</span></button>
@@ -27,6 +35,7 @@
         <button type="button" data-lang="tr" lang="tr" title="Türkçe">TR</button>
         <button type="button" data-lang="en" lang="en" title="English">EN</button>
       </div>
+      <button type="button" class="ghost" id="btnSound" aria-pressed="true"></button>
       <button type="button" class="ghost" id="btnExport" data-i18n="btn.export">Dışa Aktar</button>
       <button type="button" class="ghost" id="btnImport" data-i18n="btn.import">İçe Aktar</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -39,7 +48,7 @@
       <div class="panel wheel-panel">
         <h2 id="wheelTitle">Nadirlik</h2>
         <div class="wheel-box">
-          <div class="pointer" aria-hidden="true"></div>
+          <svg class="pointer" id="wheelPointer" viewBox="0 0 32 48" aria-hidden="true"><path class="arm" d="M16 47 5 14V3h22v11z"/><path class="edge" d="M16 47V3M5 14h22"/><circle cx="16" cy="8.5" r="2"/></svg>
           <canvas id="wheel" width="720" height="720" aria-hidden="true"></canvas>
         </div>
         <p id="wheelResult" class="wheel-result" aria-live="polite">Çarkı çevir, kaderi gör.</p>
@@ -52,9 +61,7 @@
         <p class="hint" data-i18n="wheel.hint">Dilim genişliği gerçek olasılıktır. ▲ ve ▼, önceki seçimlerin o sonucu ne kadar büktüğünü gösterir.</p>
       </div>
       <div class="panel card-panel">
-        <div id="draftCard" class="empty">
-          <p>Karakter kartı burada belirecek.</p>
-        </div>
+        <div id="draftCard"></div>
         <button type="button" class="primary wide" id="btnSave" hidden>Kadroya Kaydet</button>
       </div>
     </section>
@@ -64,7 +71,7 @@
       <form id="codeForm" class="panel code-form">
         <label for="codeInput" data-i18n="code.label">Kodla Karakter Ekle</label>
         <input id="codeInput" placeholder="Arkadaşından gelen PI2:… kodunu yapıştır" data-i18n-placeholder="code.placeholder" autocomplete="off" spellcheck="false">
-        <button type="submit" class="primary" data-i18n="btn.add">Ekle</button>
+        <button type="submit" data-i18n="btn.add">Ekle</button>
       </form>
       <div class="split">
         <div class="panel">
@@ -181,20 +188,22 @@
   </main>
 
   <dialog id="modal" aria-label="Karakter kartı" data-i18n-label="card.title">
-    <button type="button" class="close" id="modalClose" aria-label="Kapat" data-i18n-label="modal.close">✕</button>
-    <button type="button" class="back" id="modalBack" hidden data-i18n="modal.back">← Geri</button>
+    <button type="button" class="close" id="modalClose" aria-label="Kapat" data-i18n-label="modal.close"></button>
+    <button type="button" class="back" id="modalBack" hidden data-i18n="modal.back">Geri</button>
     <div id="modalBody"></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 
-  <script src="data.js"></script>
-  <script src="lore-data.js"></script>
-  <script src="lore-data-en.js"></script>
-  <script src="lang-en.js"></script>
-  <script src="generator.js"></script>
-  <script src="combat.js"></script>
-  <script src="modes.js"></script>
-  <script src="ui.js"></script>
+  <script src="data.js?v=2.0"></script>
+  <script src="lore-data.js?v=2.0"></script>
+  <script src="lore-data-en.js?v=2.0"></script>
+  <script src="lang-en.js?v=2.0"></script>
+  <script src="generator.js?v=2.0"></script>
+  <script src="combat.js?v=2.0"></script>
+  <script src="modes.js?v=2.0"></script>
+  <script src="sigils.js?v=2.0"></script>
+  <script src="audio.js?v=2.0"></script>
+  <script src="ui.js?v=2.0"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* data.js — v1.5b
+/* data.js — v2.0
  * Oyunun kural içeriği burada, saf veri olarak durur. Lore metinleri lore-data.js'te, mantık diğer dosyalardadır.
  *
  * KOŞULLU AĞIRLIK
@@ -19,15 +19,15 @@ window.ProjectIdle = window.ProjectIdle || {};
 window.ProjectIdle.data = {
   /* Oyunun adı yalnızca buradan okunur: sekme başlığı, logo, yedek dosyasının adı ve metinler. */
   name: 'Fatewheel: Spinbound',
-  version: '1.5b',
+  version: '2.0',
 
   /* ------------------------------------------------------------------ NADİRLİK */
   rarities: [
-    { id: 'common', name: 'Common', weight: 50, color: '#9aa5b8', bias: 0 },
-    { id: 'rare', name: 'Rare', weight: 25, color: '#4aa8ff', bias: 0.5 },
-    { id: 'epic', name: 'Epic', weight: 15, color: '#b574ff', bias: 1.1 },
-    { id: 'legendary', name: 'Legendary', weight: 8, color: '#ffb02e', bias: 1.8 },
-    { id: 'mythic', name: 'Mythic', weight: 2, color: '#ff4f70', bias: 2.8 }
+    { id: 'common', name: 'Common', weight: 50, color: '#8c8578', bias: 0 },
+    { id: 'rare', name: 'Rare', weight: 25, color: '#5c8eb8', bias: 0.5 },
+    { id: 'epic', name: 'Epic', weight: 15, color: '#9c73b8', bias: 1.1 },
+    { id: 'legendary', name: 'Legendary', weight: 8, color: '#d19b38', bias: 1.8 },
+    { id: 'mythic', name: 'Mythic', weight: 2, color: '#d63e47', bias: 2.8 }
   ],
 
   /* ------------------------------------------------- POWERSCALING KADEMELERİ
@@ -35,7 +35,7 @@ window.ProjectIdle.data = {
    * Değerler bilerek sıkıştırılmıştır; "Evrensel" bir karakter "Sokak" seviyesini ezer ama tek atmaz. */
   stats: {
     hp: {
-      name: 'HP', long: 'Dayanıklılık', desc: 'Yere yığılmadan önce dayanabileceğin toplam hasar.', icon: '❤️', max: 390, avg: 200,
+      name: 'HP', long: 'Dayanıklılık', desc: 'Yere yığılmadan önce dayanabileceğin toplam hasar.', max: 390, avg: 200,
       tiers: [
         { name: 'Kırılgan', min: 130, weight: 14 },
         { name: 'Çelik', min: 150, weight: 24 },
@@ -47,7 +47,7 @@ window.ProjectIdle.data = {
       ]
     },
     str: {
-      name: 'STR', long: 'Saldırı Gücü', desc: 'Temel saldırı gücü. Darbelerin, gerçek hasarın ve Yanma, Zehir, Kanama hasarının büyüklüğünü belirler.', icon: '⚔️', max: 55, avg: 23,
+      name: 'STR', long: 'Saldırı Gücü', desc: 'Temel saldırı gücü. Darbelerin, gerçek hasarın ve Yanma, Zehir, Kanama hasarının büyüklüğünü belirler.', max: 55, avg: 23,
       tiers: [
         { name: 'Sokak', min: 14, weight: 10 },
         { name: 'Bina', min: 16, weight: 18 },
@@ -62,7 +62,7 @@ window.ProjectIdle.data = {
       ]
     },
     def: {
-      name: 'DEF', long: 'Savunma', desc: 'Alınan darbe hasarını azaltır. Gerçek hasarı ve durum etkilerini durdurmaz.', icon: '🛡️', max: 55, avg: 17,
+      name: 'DEF', long: 'Savunma', desc: 'Alınan darbe hasarını azaltır. Gerçek hasarı ve durum etkilerini durdurmaz.', max: 55, avg: 17,
       tiers: [
         { name: 'Kırılgan', min: 6, weight: 14 },
         { name: 'Çelik', min: 9, weight: 24 },
@@ -74,7 +74,7 @@ window.ProjectIdle.data = {
       ]
     },
     spd: {
-      name: 'SPD', long: 'Hız', desc: 'Turda ilk vuranı belirler. Rakipten hızlı olmak kaçınma şansını artırır ve ek hamle şansı verir.', icon: '💨', max: 75, avg: 22,
+      name: 'SPD', long: 'Hız', desc: 'Turda ilk vuranı belirler. Rakipten hızlı olmak kaçınma şansını artırır ve ek hamle şansı verir.', max: 75, avg: 22,
       tiers: [
         { name: 'Salyangoz / Yavaş', min: 10, weight: 10 },
         { name: 'Ortalama', min: 13, weight: 18 },
@@ -93,84 +93,84 @@ window.ProjectIdle.data = {
   /* ------------------------------------------------------------------ ELEMENTLER */
   elementRules: { advantage: 1.2, disadvantage: 0.88 },
   elements: [
-    { id: 'fire', name: 'Ateş', icon: '🔥', color: '#ff7043', weight: 18, tags: ['fire'], beats: ['nature'], stat: { str: 0.5, def: -0.3 }, likes: { fire: 3, guc: 1.4, water: 0.3 } },
-    { id: 'nature', name: 'Doğa', icon: '🌿', color: '#66cc6a', weight: 18, tags: ['nature'], beats: ['water'], stat: { hp: 0.5, spd: -0.2 }, likes: { nature: 3, zehir: 2, vahsi: 1.5 } },
-    { id: 'water', name: 'Su', icon: '🌊', color: '#42b4e6', weight: 18, tags: ['water'], beats: ['fire'], stat: { def: 0.4, str: -0.2 }, likes: { water: 3, savunma: 1.4, fire: 0.3 } },
-    { id: 'light', name: 'Işık', icon: '☀️', color: '#ffe082', weight: 14, tags: ['light'], beats: ['dark'], stat: { spd: 0.5 }, likes: { light: 3, kutsal: 2.5, dark: 0.4 } },
-    { id: 'dark', name: 'Karanlık', icon: '🌑', color: '#8e7cc3', weight: 14, tags: ['dark'], beats: ['light'], stat: { str: 0.3, hp: -0.2 }, likes: { dark: 3, kan: 1.8, ruh: 1.8, kutsal: 0.3 } },
-    { id: 'neutral', name: 'Nötr', icon: '⚪', color: '#b0b8c4', weight: 18, tags: ['neutral'], beats: [], stat: { def: 0.2, spd: 0.2 }, likes: { neutral: 2, tekno: 1.6, kritik: 1.3 } }
+    { id: 'fire', name: 'Ateş', color: '#c9693c', weight: 18, tags: ['fire'], beats: ['nature'], stat: { str: 0.5, def: -0.3 }, likes: { fire: 3, guc: 1.4, water: 0.3 } },
+    { id: 'nature', name: 'Doğa', color: '#7f9e58', weight: 18, tags: ['nature'], beats: ['water'], stat: { hp: 0.5, spd: -0.2 }, likes: { nature: 3, zehir: 2, vahsi: 1.5 } },
+    { id: 'water', name: 'Su', color: '#5f94a8', weight: 18, tags: ['water'], beats: ['fire'], stat: { def: 0.4, str: -0.2 }, likes: { water: 3, savunma: 1.4, fire: 0.3 } },
+    { id: 'light', name: 'Işık', color: '#d6c28a', weight: 14, tags: ['light'], beats: ['dark'], stat: { spd: 0.5 }, likes: { light: 3, kutsal: 2.5, dark: 0.4 } },
+    { id: 'dark', name: 'Karanlık', color: '#8a7ba6', weight: 14, tags: ['dark'], beats: ['light'], stat: { str: 0.3, hp: -0.2 }, likes: { dark: 3, kan: 1.8, ruh: 1.8, kutsal: 0.3 } },
+    { id: 'neutral', name: 'Nötr', color: '#a39a88', weight: 18, tags: ['neutral'], beats: [], stat: { def: 0.2, spd: 0.2 }, likes: { neutral: 2, tekno: 1.6, kritik: 1.3 } }
   ],
 
   /* ------------------------------------------------------------------ IRKLAR (32)
    * yurt: "-de/-da" ekli yer bilgisi; lore şablonlarında olduğu gibi kullanılır. */
   races: [
-    { id: 'human', name: 'İnsan', icon: '🧑', rarity: 'common', family: 'martial', stat: { spd: 0.2, str: 0.1 }, likes: { neutral: 1.8, kaos: 1.4, tekno: 1.3 }, yurt: 'Gri Liman şehrinde', desc: 'Hiçbir konuda en iyi değil, her konuda ısrarcı.' },
-    { id: 'orc', name: 'Ork', icon: '👹', rarity: 'common', family: 'wild', stat: { hp: 1.3, str: 1.5, spd: -1.4 }, likes: { vahsi: 2, guc: 2.2, fire: 1.6 }, yurt: 'Kızılkaya Bozkırları’nda', desc: 'Selam vermek yerine kafa atan bir halk.' },
-    { id: 'elf', name: 'Elf', icon: '🧝', rarity: 'common', family: 'wild', stat: { spd: 1.0, hp: -0.6 }, likes: { nature: 2.5, kritik: 1.7, light: 1.4 }, yurt: 'Gümüşdal Ormanı’nda', desc: 'Üç yüz yaşında ve hâlâ “gençliğim” diye söze başlıyor.' },
-    { id: 'dwarf', name: 'Cüce', icon: '🧔', rarity: 'common', family: 'martial', stat: { def: 1.4, hp: 0.6, spd: -1.0 }, likes: { savunma: 2, fire: 1.6, tekno: 1.5 }, yurt: 'Derinocak Madenleri’nde', desc: 'Taşı insandan, birayı taştan çok sever.' },
-    { id: 'goblin', name: 'Goblin', icon: '👺', rarity: 'common', family: 'martial', stat: { spd: 1.0, str: -0.6, hp: -0.8 }, likes: { zehir: 2, kaos: 2, kritik: 1.4 }, yurt: 'Çürükdiş Bataklığı’nda', desc: 'Cebindeki her şey başkasına ait.' },
-    { id: 'undead', name: 'Hortlak', icon: '🧟', rarity: 'common', family: 'shadow', stat: { hp: 0.9, spd: -1.1 }, likes: { dark: 2.3, ruh: 2, zehir: 1.5, kutsal: 0.4 }, yurt: 'Sessiz Mezarlık Ovası’nda', desc: 'Bir kere öldü, pek etkilenmedi.' },
-    { id: 'lizard', name: 'Kertenkele Savaşçı', icon: '🦎', rarity: 'common', family: 'wild', stat: { def: 0.7, str: 0.3 }, likes: { water: 2.2, zehir: 1.8, vahsi: 1.6 }, yurt: 'Buharlı Delta’da', desc: 'Soğukkanlı. Hem mecazen hem gerçekten.' },
-    { id: 'siren', name: 'Siren', icon: '🧜', rarity: 'common', family: 'arcane', stat: { spd: 0.6, def: -0.5 }, likes: { water: 4, buyu: 1.8, ruh: 1.4 }, yurt: 'Batık Koro Resifleri’nde', desc: 'Şarkısı güzeldir. Nakaratı ölümcüldür.' },
-    { id: 'fungus', name: 'Mantar Kolonisi', icon: '🍄', rarity: 'common', family: 'wild', stat: { hp: 1.2, spd: -1.2 }, likes: { nature: 3, zehir: 2.8 }, yurt: 'Nemli Altdünya’da', desc: 'Kendinden “biz” diye bahseder, çünkü haklıdır.' },
-    { id: 'slime', name: 'Balçık', icon: '🟢', rarity: 'common', family: 'arcane', stat: { hp: 1.5, str: -0.9 }, likes: { savunma: 1.8, water: 1.8, zehir: 1.6 }, yurt: 'terk edilmiş bir simya laboratuvarının giderinde', desc: 'Kemiği yok, omurgası var.' },
-    { id: 'crowfolk', name: 'Karga Halkı', icon: '🦅', rarity: 'common', family: 'shadow', stat: { spd: 0.9, def: -0.6 }, likes: { kritik: 2, dark: 1.6, kaos: 1.3 }, yurt: 'Bin Tünek Kulesi’nde', desc: 'Parlak eşyaları ve eski kinleri biriktirir.' },
-    { id: 'centaur', name: 'Sentor', icon: '🐎', rarity: 'common', family: 'wild', stat: { spd: 0.9, hp: 0.4, def: -0.3 }, likes: { nature: 1.8, vahsi: 1.8, hiz: 1.8 }, yurt: 'Sonsuz Çayır’da', desc: 'Merdivenlerle arası hiçbir zaman iyi olmadı.' },
-    { id: 'werewolf', name: 'Kurtadam', icon: '🐺', rarity: 'rare', family: 'blood', stat: { str: 0.9, spd: 0.9, def: -0.6 }, likes: { vahsi: 2.8, kan: 2.2, nature: 1.4 }, yurt: 'Ayyutan Tepeleri’nde', desc: 'Dolunayda işe gelmemesiyle tanınır.' },
-    { id: 'golem', name: 'Taş Golem', icon: '🗿', rarity: 'rare', family: 'martial', stat: { def: 1.9, hp: 1.2, spd: -1.9 }, likes: { savunma: 2.8, nature: 1.7, neutral: 1.4 }, yurt: 'Unutulmuş Tapınak Avlusu’nda', desc: 'Acele etmez. Edemez de.' },
-    { id: 'vampire', name: 'Vampir', icon: '🧛', rarity: 'rare', family: 'blood', stat: { str: 0.6, spd: 0.8 }, likes: { kan: 3.2, dark: 2.6, kutsal: 0.3 }, yurt: 'Kadife Perde Şatosu’nda', desc: 'Davet edilmeden giremez ama çok ısrarcıdır.' },
-    { id: 'bloodmage', name: 'Kan Büyücüsü', icon: '🩸', rarity: 'rare', family: 'blood', stat: { str: 1.2, hp: 0.3, def: -1.0 }, likes: { kan: 3.8, buyu: 2.2, dark: 1.5 }, yurt: 'Kızıl Akademi’nin yasaklı katında', desc: 'Büyü maliyetini kendi damarlarından öder.' },
-    { id: 'cyborg', name: 'Siborg', icon: '🦾', rarity: 'rare', family: 'tech', stat: { def: 1.0, str: 0.6, hp: -0.2 }, likes: { tekno: 3.8, neutral: 2.2, kritik: 1.4 }, yurt: 'Neon Bölge-7’de', desc: 'Yüzde altmışı garanti kapsamında.' },
-    { id: 'parasite', name: 'Parazit', icon: '🐛', rarity: 'rare', family: 'blood', stat: { hp: 0.8, str: -0.4, spd: 0.4 }, likes: { zehir: 3.2, kan: 2, nature: 1.5 }, yurt: 'başka birinin göğüs kafesinde', desc: 'Kiracı olarak girdi, ev sahibi oldu.' },
-    { id: 'puppet', name: 'Lanetli Kukla', icon: '🎎', rarity: 'rare', family: 'shadow', stat: { def: 0.6, hp: -0.7, spd: 0.4 }, likes: { ruh: 2.4, kaos: 2.4, dark: 1.8 }, yurt: 'kapısı içeriden kilitli bir oyuncakçıda', desc: 'İpleri kesik. Yine de oynuyor.' },
-    { id: 'djinn', name: 'Cin', icon: '🧞', rarity: 'rare', family: 'arcane', stat: { spd: 0.8, str: 0.4, def: -0.6 }, likes: { buyu: 2.8, kaos: 2.2, fire: 1.8 }, yurt: 'Cam Çöl’ün altındaki bir şişede', desc: 'Dileğinizi yerine getirir, tam olarak söylediğiniz gibi.' },
-    { id: 'gargoyle', name: 'Gargoyle', icon: '🦇', rarity: 'rare', family: 'sacred', stat: { def: 1.5, spd: -0.4 }, likes: { savunma: 2.2, dark: 1.6, kutsal: 1.6 }, yurt: 'Yağmurlu Katedral’in çatısında', desc: 'Gündüzleri dekorasyon, geceleri problem.' },
-    { id: 'frostgiant', name: 'Buzul Devi', icon: '🧊', rarity: 'rare', family: 'wild', stat: { hp: 1.4, str: 0.8, spd: -1.3 }, likes: { water: 3.2, guc: 1.8, savunma: 1.5, fire: 0.3 }, yurt: 'Kırık Kutup’ta', desc: 'Sıcak karşılamaları kişisel algılar.' },
-    { id: 'shadow', name: 'Kadim Gölge', icon: '👤', rarity: 'epic', family: 'shadow', stat: { spd: 1.8, hp: -1.5, str: 0.3 }, likes: { dark: 3.2, ruh: 2.8, kritik: 1.6, light: 0.3 }, yurt: 'ışığın hiç uğramadığı bir çatlakta', desc: 'Sahibi çoktan öldü, o hâlâ yerde duruyor.' },
-    { id: 'dragonkin', name: 'Ejder Soylu', icon: '🐲', rarity: 'epic', family: 'wild', stat: { str: 1.3, hp: 0.9, spd: -0.2 }, likes: { fire: 3.2, guc: 2.2, vahsi: 1.6 }, yurt: 'Kül Tahtı Yanardağı’nda', desc: 'Hazinesini sayarken rahatsız edilmemeli.' },
-    { id: 'demon', name: 'İblis', icon: '😈', rarity: 'epic', family: 'arcane', stat: { str: 1.4, def: 0.2, hp: 0.3 }, likes: { fire: 2.2, dark: 2.6, kaos: 2, kutsal: 0.2 }, yurt: 'Yedinci Kat’ın bekleme salonunda', desc: 'Sözleşmenin arka yüzünü okumanızı önermez.' },
-    { id: 'chronoling', name: 'Zaman Yetimi', icon: '⏳', rarity: 'epic', family: 'cosmic', stat: { spd: 1.6, hp: -0.8 }, likes: { zaman: 4.5, buyu: 1.6, kozmik: 1.6 }, yurt: 'henüz yaşanmamış bir salı gününde', desc: 'Ailesiyle ancak gelecek yüzyılda tanışacak.' },
-    { id: 'glitch', name: 'Bozuk Veri', icon: '👾', rarity: 'epic', family: 'tech', stat: { spd: 0.7, str: 0.5, def: -0.5 }, likes: { kaos: 4, tekno: 2.4, neutral: 1.8 }, yurt: 'silinmiş bir harita dosyasında', desc: 'Varlığı h4t4 v3r1y0r ama dövüşüyor.' },
-    { id: 'starborn', name: 'Yıldız Doğumlu', icon: '🌟', rarity: 'legendary', family: 'cosmic', stat: { str: 1.0, spd: 1.3 }, likes: { kozmik: 3.4, light: 2.8, fire: 1.6 }, yurt: 'sönmekte olan bir süpernovada', desc: 'Doğum lekesi değil, güneş lekesi var.' },
-    { id: 'mechangel', name: 'Meka-Melek', icon: '👼', rarity: 'legendary', family: 'tech', stat: { def: 1.2, spd: 0.9, str: 0.3 }, likes: { tekno: 2.8, kutsal: 3.4, light: 3.2 }, yurt: 'Cennet Dökümhanesi’nde', desc: 'Dualarınız sıraya alındı. Tahmini bekleme: 400 yıl.' },
-    { id: 'fallen', name: 'Düşmüş Melek', icon: '🕊️', rarity: 'legendary', family: 'sacred', stat: { str: 1.1, def: 0.6, spd: 0.4 }, likes: { dark: 2.2, light: 2, kutsal: 2, ruh: 1.8 }, yurt: 'göğün silinen dokuzuncu katında', desc: 'Kovulmadı, istifa etti. Kendi anlatımı bu.' },
-    { id: 'titan', name: 'Titan', icon: '🏔️', rarity: 'legendary', family: 'martial', stat: { hp: 2.0, str: 1.5, spd: -1.7 }, likes: { guc: 3, savunma: 1.8, nature: 1.5 }, yurt: 'dünyanın omurgası sayılan sıradağların içinde', desc: 'Esnediğinde haritalar yeniden çizilir.' },
-    { id: 'cosmic', name: 'Kozmik Varlık', icon: '🌌', rarity: 'mythic', family: 'cosmic', stat: { hp: 1.0, str: 1.2, def: 0.8, spd: 1.2 }, likes: { kozmik: 5, zaman: 2.4, neutral: 1.6 }, yurt: 'gözlemlenebilir evrenin hemen dışında', desc: 'Sizi fark etmesi bile bir iltifat.' }
+    { id: 'human', name: 'İnsan', rarity: 'common', family: 'martial', stat: { spd: 0.2, str: 0.1 }, likes: { neutral: 1.8, kaos: 1.4, tekno: 1.3 }, yurt: 'Gri Liman şehrinde', desc: 'Hiçbir konuda en iyi değil, her konuda ısrarcı.' },
+    { id: 'orc', name: 'Ork', rarity: 'common', family: 'wild', stat: { hp: 1.3, str: 1.5, spd: -1.4 }, likes: { vahsi: 2, guc: 2.2, fire: 1.6 }, yurt: 'Kızılkaya Bozkırları’nda', desc: 'Selam vermek yerine kafa atan bir halk.' },
+    { id: 'elf', name: 'Elf', rarity: 'common', family: 'wild', stat: { spd: 1.0, hp: -0.6 }, likes: { nature: 2.5, kritik: 1.7, light: 1.4 }, yurt: 'Gümüşdal Ormanı’nda', desc: 'Üç yüz yaşında ve hâlâ “gençliğim” diye söze başlıyor.' },
+    { id: 'dwarf', name: 'Cüce', rarity: 'common', family: 'martial', stat: { def: 1.4, hp: 0.6, spd: -1.0 }, likes: { savunma: 2, fire: 1.6, tekno: 1.5 }, yurt: 'Derinocak Madenleri’nde', desc: 'Taşı insandan, birayı taştan çok sever.' },
+    { id: 'goblin', name: 'Goblin', rarity: 'common', family: 'martial', stat: { spd: 1.0, str: -0.6, hp: -0.8 }, likes: { zehir: 2, kaos: 2, kritik: 1.4 }, yurt: 'Çürükdiş Bataklığı’nda', desc: 'Cebindeki her şey başkasına ait.' },
+    { id: 'undead', name: 'Hortlak', rarity: 'common', family: 'shadow', stat: { hp: 0.9, spd: -1.1 }, likes: { dark: 2.3, ruh: 2, zehir: 1.5, kutsal: 0.4 }, yurt: 'Sessiz Mezarlık Ovası’nda', desc: 'Bir kere öldü, pek etkilenmedi.' },
+    { id: 'lizard', name: 'Kertenkele Savaşçı', rarity: 'common', family: 'wild', stat: { def: 0.7, str: 0.3 }, likes: { water: 2.2, zehir: 1.8, vahsi: 1.6 }, yurt: 'Buharlı Delta’da', desc: 'Soğukkanlı. Hem mecazen hem gerçekten.' },
+    { id: 'siren', name: 'Siren', rarity: 'common', family: 'arcane', stat: { spd: 0.6, def: -0.5 }, likes: { water: 4, buyu: 1.8, ruh: 1.4 }, yurt: 'Batık Koro Resifleri’nde', desc: 'Şarkısı güzeldir. Nakaratı ölümcüldür.' },
+    { id: 'fungus', name: 'Mantar Kolonisi', rarity: 'common', family: 'wild', stat: { hp: 1.2, spd: -1.2 }, likes: { nature: 3, zehir: 2.8 }, yurt: 'Nemli Altdünya’da', desc: 'Kendinden “biz” diye bahseder, çünkü haklıdır.' },
+    { id: 'slime', name: 'Balçık', rarity: 'common', family: 'arcane', stat: { hp: 1.5, str: -0.9 }, likes: { savunma: 1.8, water: 1.8, zehir: 1.6 }, yurt: 'terk edilmiş bir simya laboratuvarının giderinde', desc: 'Kemiği yok, omurgası var.' },
+    { id: 'crowfolk', name: 'Karga Halkı', rarity: 'common', family: 'shadow', stat: { spd: 0.9, def: -0.6 }, likes: { kritik: 2, dark: 1.6, kaos: 1.3 }, yurt: 'Bin Tünek Kulesi’nde', desc: 'Parlak eşyaları ve eski kinleri biriktirir.' },
+    { id: 'centaur', name: 'Sentor', rarity: 'common', family: 'wild', stat: { spd: 0.9, hp: 0.4, def: -0.3 }, likes: { nature: 1.8, vahsi: 1.8, hiz: 1.8 }, yurt: 'Sonsuz Çayır’da', desc: 'Merdivenlerle arası hiçbir zaman iyi olmadı.' },
+    { id: 'werewolf', name: 'Kurtadam', rarity: 'rare', family: 'blood', stat: { str: 0.9, spd: 0.9, def: -0.6 }, likes: { vahsi: 2.8, kan: 2.2, nature: 1.4 }, yurt: 'Ayyutan Tepeleri’nde', desc: 'Dolunayda işe gelmemesiyle tanınır.' },
+    { id: 'golem', name: 'Taş Golem', rarity: 'rare', family: 'martial', stat: { def: 1.9, hp: 1.2, spd: -1.9 }, likes: { savunma: 2.8, nature: 1.7, neutral: 1.4 }, yurt: 'Unutulmuş Tapınak Avlusu’nda', desc: 'Acele etmez. Edemez de.' },
+    { id: 'vampire', name: 'Vampir', rarity: 'rare', family: 'blood', stat: { str: 0.6, spd: 0.8 }, likes: { kan: 3.2, dark: 2.6, kutsal: 0.3 }, yurt: 'Kadife Perde Şatosu’nda', desc: 'Davet edilmeden giremez ama çok ısrarcıdır.' },
+    { id: 'bloodmage', name: 'Kan Büyücüsü', rarity: 'rare', family: 'blood', stat: { str: 1.2, hp: 0.3, def: -1.0 }, likes: { kan: 3.8, buyu: 2.2, dark: 1.5 }, yurt: 'Kızıl Akademi’nin yasaklı katında', desc: 'Büyü maliyetini kendi damarlarından öder.' },
+    { id: 'cyborg', name: 'Siborg', rarity: 'rare', family: 'tech', stat: { def: 1.0, str: 0.6, hp: -0.2 }, likes: { tekno: 3.8, neutral: 2.2, kritik: 1.4 }, yurt: 'Neon Bölge-7’de', desc: 'Yüzde altmışı garanti kapsamında.' },
+    { id: 'parasite', name: 'Parazit', rarity: 'rare', family: 'blood', stat: { hp: 0.8, str: -0.4, spd: 0.4 }, likes: { zehir: 3.2, kan: 2, nature: 1.5 }, yurt: 'başka birinin göğüs kafesinde', desc: 'Kiracı olarak girdi, ev sahibi oldu.' },
+    { id: 'puppet', name: 'Lanetli Kukla', rarity: 'rare', family: 'shadow', stat: { def: 0.6, hp: -0.7, spd: 0.4 }, likes: { ruh: 2.4, kaos: 2.4, dark: 1.8 }, yurt: 'kapısı içeriden kilitli bir oyuncakçıda', desc: 'İpleri kesik. Yine de oynuyor.' },
+    { id: 'djinn', name: 'Cin', rarity: 'rare', family: 'arcane', stat: { spd: 0.8, str: 0.4, def: -0.6 }, likes: { buyu: 2.8, kaos: 2.2, fire: 1.8 }, yurt: 'Cam Çöl’ün altındaki bir şişede', desc: 'Dileğinizi yerine getirir, tam olarak söylediğiniz gibi.' },
+    { id: 'gargoyle', name: 'Gargoyle', rarity: 'rare', family: 'sacred', stat: { def: 1.5, spd: -0.4 }, likes: { savunma: 2.2, dark: 1.6, kutsal: 1.6 }, yurt: 'Yağmurlu Katedral’in çatısında', desc: 'Gündüzleri dekorasyon, geceleri problem.' },
+    { id: 'frostgiant', name: 'Buzul Devi', rarity: 'rare', family: 'wild', stat: { hp: 1.4, str: 0.8, spd: -1.3 }, likes: { water: 3.2, guc: 1.8, savunma: 1.5, fire: 0.3 }, yurt: 'Kırık Kutup’ta', desc: 'Sıcak karşılamaları kişisel algılar.' },
+    { id: 'shadow', name: 'Kadim Gölge', rarity: 'epic', family: 'shadow', stat: { spd: 1.8, hp: -1.5, str: 0.3 }, likes: { dark: 3.2, ruh: 2.8, kritik: 1.6, light: 0.3 }, yurt: 'ışığın hiç uğramadığı bir çatlakta', desc: 'Sahibi çoktan öldü, o hâlâ yerde duruyor.' },
+    { id: 'dragonkin', name: 'Ejder Soylu', rarity: 'epic', family: 'wild', stat: { str: 1.3, hp: 0.9, spd: -0.2 }, likes: { fire: 3.2, guc: 2.2, vahsi: 1.6 }, yurt: 'Kül Tahtı Yanardağı’nda', desc: 'Hazinesini sayarken rahatsız edilmemeli.' },
+    { id: 'demon', name: 'İblis', rarity: 'epic', family: 'arcane', stat: { str: 1.4, def: 0.2, hp: 0.3 }, likes: { fire: 2.2, dark: 2.6, kaos: 2, kutsal: 0.2 }, yurt: 'Yedinci Kat’ın bekleme salonunda', desc: 'Sözleşmenin arka yüzünü okumanızı önermez.' },
+    { id: 'chronoling', name: 'Zaman Yetimi', rarity: 'epic', family: 'cosmic', stat: { spd: 1.6, hp: -0.8 }, likes: { zaman: 4.5, buyu: 1.6, kozmik: 1.6 }, yurt: 'henüz yaşanmamış bir salı gününde', desc: 'Ailesiyle ancak gelecek yüzyılda tanışacak.' },
+    { id: 'glitch', name: 'Bozuk Veri', rarity: 'epic', family: 'tech', stat: { spd: 0.7, str: 0.5, def: -0.5 }, likes: { kaos: 4, tekno: 2.4, neutral: 1.8 }, yurt: 'silinmiş bir harita dosyasında', desc: 'Varlığı h4t4 v3r1y0r ama dövüşüyor.' },
+    { id: 'starborn', name: 'Yıldız Doğumlu', rarity: 'legendary', family: 'cosmic', stat: { str: 1.0, spd: 1.3 }, likes: { kozmik: 3.4, light: 2.8, fire: 1.6 }, yurt: 'sönmekte olan bir süpernovada', desc: 'Doğum lekesi değil, güneş lekesi var.' },
+    { id: 'mechangel', name: 'Meka-Melek', rarity: 'legendary', family: 'tech', stat: { def: 1.2, spd: 0.9, str: 0.3 }, likes: { tekno: 2.8, kutsal: 3.4, light: 3.2 }, yurt: 'Cennet Dökümhanesi’nde', desc: 'Dualarınız sıraya alındı. Tahmini bekleme: 400 yıl.' },
+    { id: 'fallen', name: 'Düşmüş Melek', rarity: 'legendary', family: 'sacred', stat: { str: 1.1, def: 0.6, spd: 0.4 }, likes: { dark: 2.2, light: 2, kutsal: 2, ruh: 1.8 }, yurt: 'göğün silinen dokuzuncu katında', desc: 'Kovulmadı, istifa etti. Kendi anlatımı bu.' },
+    { id: 'titan', name: 'Titan', rarity: 'legendary', family: 'martial', stat: { hp: 2.0, str: 1.5, spd: -1.7 }, likes: { guc: 3, savunma: 1.8, nature: 1.5 }, yurt: 'dünyanın omurgası sayılan sıradağların içinde', desc: 'Esnediğinde haritalar yeniden çizilir.' },
+    { id: 'cosmic', name: 'Kozmik Varlık', rarity: 'mythic', family: 'cosmic', stat: { hp: 1.0, str: 1.2, def: 0.8, spd: 1.2 }, likes: { kozmik: 5, zaman: 2.4, neutral: 1.6 }, yurt: 'gözlemlenebilir evrenin hemen dışında', desc: 'Sizi fark etmesi bile bir iltifat.' }
   ],
 
   /* ------------------------------------------------------------------ ARKETİPLER (20) */
   archetypes: [
-    { id: 'assassin', name: 'Suikastçı', icon: '🗡️', weight: 10, tags: ['hiz', 'kritik', 'dark'], family: 'shadow', stat: { spd: 1.3, str: 0.5, hp: -0.8 }, likes: { kritik: 2.8, hiz: 2, zehir: 1.8 } },
-    { id: 'juggernaut', name: 'Juggernaut', icon: '🐘', weight: 10, tags: ['savunma', 'guc'], family: 'martial', stat: { hp: 1.4, def: 1.0, spd: -1.2 }, likes: { savunma: 2.6, guc: 2 } },
-    { id: 'glasscannon', name: 'Cam Topu', icon: '💥', weight: 9, tags: ['guc', 'kritik', 'buyu'], family: 'arcane', stat: { str: 2.0, hp: -1.2, def: -1.2 }, likes: { guc: 2.6, kritik: 2.2, savunma: 0.4 } },
-    { id: 'necromancer', name: 'Nekromanser', icon: '💀', weight: 8, tags: ['ruh', 'dark', 'buyu'], family: 'shadow', stat: { hp: 0.5, str: 0.2, spd: -0.4 }, likes: { ruh: 3.2, dark: 1.8, zehir: 1.6, kan: 1.5 } },
-    { id: 'timebender', name: 'Zaman Bükücü', icon: '🕰️', weight: 5, tags: ['zaman', 'buyu', 'kozmik'], family: 'cosmic', stat: { spd: 1.5, def: -0.4 }, likes: { zaman: 4.5, buyu: 1.6 } },
-    { id: 'chaosherald', name: 'Kaos Elçisi', icon: '🌀', weight: 6, tags: ['kaos', 'buyu'], family: 'arcane', stat: { str: 0.7, def: -0.5, spd: 0.4 }, likes: { kaos: 4 } },
-    { id: 'paladin', name: 'Paladin', icon: '⚜️', weight: 9, tags: ['kutsal', 'savunma', 'light'], family: 'sacred', stat: { def: 1.1, hp: 0.6, spd: -0.4 }, likes: { kutsal: 3.5, savunma: 1.8, light: 1.6 } },
-    { id: 'berserker', name: 'Berserker', icon: '🪓', weight: 10, tags: ['vahsi', 'guc', 'kan'], family: 'wild', stat: { str: 1.4, hp: 0.4, def: -0.9 }, likes: { vahsi: 2.8, guc: 2, kan: 1.8 } },
-    { id: 'plaguedoctor', name: 'Veba Doktoru', icon: '🐀', weight: 8, tags: ['zehir', 'nature'], family: 'wild', stat: { hp: 0.6, def: 0.3, str: -0.3 }, likes: { zehir: 4 } },
-    { id: 'duelist', name: 'Düellocu', icon: '🤺', weight: 10, tags: ['hiz', 'kritik'], family: 'martial', stat: { spd: 0.9, str: 0.4 }, likes: { hiz: 2.4, kritik: 2.2 } },
-    { id: 'elementalist', name: 'Element Ustası', icon: '🔮', weight: 9, tags: ['buyu', 'fire', 'water', 'nature'], family: 'arcane', stat: { str: 0.8, def: -0.4 }, likes: { fire: 1.8, water: 1.8, nature: 1.8, light: 1.8, buyu: 2 } },
-    { id: 'bloodhunter', name: 'Kan Avcısı', icon: '🏹', weight: 8, tags: ['kan', 'hiz', 'vahsi'], family: 'blood', stat: { spd: 0.7, str: 0.6, def: -0.4 }, likes: { kan: 3.5, kritik: 1.5 } },
-    { id: 'guardian', name: 'Muhafız', icon: '🏰', weight: 10, tags: ['savunma'], family: 'martial', stat: { def: 1.7, hp: 0.5, str: -0.6 }, likes: { savunma: 3.4 } },
-    { id: 'gambler', name: 'Kumarbaz', icon: '🎲', weight: 7, tags: ['kaos', 'kritik'], family: 'arcane', stat: { spd: 0.4 }, likes: { kaos: 3, kritik: 2.2 } },
-    { id: 'monk', name: 'Keşiş', icon: '🧘', weight: 9, tags: ['kutsal', 'hiz', 'neutral'], family: 'sacred', stat: { spd: 0.7, def: 0.6, str: -0.1 }, likes: { hiz: 2, kutsal: 2, savunma: 1.4 } },
-    { id: 'engineer', name: 'Savaş Mühendisi', icon: '⚙️', weight: 8, tags: ['tekno', 'neutral'], family: 'tech', stat: { def: 0.8, str: 0.4, spd: -0.4 }, likes: { tekno: 4 } },
-    { id: 'oracle', name: 'Kâhin', icon: '👁️', weight: 7, tags: ['zaman', 'ruh', 'light'], family: 'cosmic', stat: { spd: 0.6, hp: 0.3, str: -0.3 }, likes: { zaman: 2.6, ruh: 2, kozmik: 1.8 } },
-    { id: 'bard', name: 'Savaş Ozanı', icon: '🎻', weight: 8, tags: ['buyu', 'neutral', 'kaos'], family: 'arcane', stat: { spd: 0.5, hp: 0.2 }, likes: { ruh: 1.7, buyu: 1.8, kaos: 1.7 } },
-    { id: 'exking', name: 'Devrik Hükümdar', icon: '👑', weight: 4, tags: ['guc', 'kozmik', 'kutsal'], family: 'sacred', stat: { str: 0.9, hp: 0.8, def: 0.5 }, likes: { guc: 2.2, kozmik: 2.2, ruh: 1.4 } },
-    { id: 'executioner', name: 'Cellat', icon: '⛓️', weight: 7, tags: ['guc', 'dark', 'kan'], family: 'blood', stat: { str: 1.5, spd: -0.8, hp: 0.4 }, likes: { guc: 2.4, kan: 1.8, dark: 1.6 } }
+    { id: 'assassin', name: 'Suikastçı', weight: 10, tags: ['hiz', 'kritik', 'dark'], family: 'shadow', stat: { spd: 1.3, str: 0.5, hp: -0.8 }, likes: { kritik: 2.8, hiz: 2, zehir: 1.8 } },
+    { id: 'juggernaut', name: 'Juggernaut', weight: 10, tags: ['savunma', 'guc'], family: 'martial', stat: { hp: 1.4, def: 1.0, spd: -1.2 }, likes: { savunma: 2.6, guc: 2 } },
+    { id: 'glasscannon', name: 'Cam Topu', weight: 9, tags: ['guc', 'kritik', 'buyu'], family: 'arcane', stat: { str: 2.0, hp: -1.2, def: -1.2 }, likes: { guc: 2.6, kritik: 2.2, savunma: 0.4 } },
+    { id: 'necromancer', name: 'Nekromanser', weight: 8, tags: ['ruh', 'dark', 'buyu'], family: 'shadow', stat: { hp: 0.5, str: 0.2, spd: -0.4 }, likes: { ruh: 3.2, dark: 1.8, zehir: 1.6, kan: 1.5 } },
+    { id: 'timebender', name: 'Zaman Bükücü', weight: 5, tags: ['zaman', 'buyu', 'kozmik'], family: 'cosmic', stat: { spd: 1.5, def: -0.4 }, likes: { zaman: 4.5, buyu: 1.6 } },
+    { id: 'chaosherald', name: 'Kaos Elçisi', weight: 6, tags: ['kaos', 'buyu'], family: 'arcane', stat: { str: 0.7, def: -0.5, spd: 0.4 }, likes: { kaos: 4 } },
+    { id: 'paladin', name: 'Paladin', weight: 9, tags: ['kutsal', 'savunma', 'light'], family: 'sacred', stat: { def: 1.1, hp: 0.6, spd: -0.4 }, likes: { kutsal: 3.5, savunma: 1.8, light: 1.6 } },
+    { id: 'berserker', name: 'Berserker', weight: 10, tags: ['vahsi', 'guc', 'kan'], family: 'wild', stat: { str: 1.4, hp: 0.4, def: -0.9 }, likes: { vahsi: 2.8, guc: 2, kan: 1.8 } },
+    { id: 'plaguedoctor', name: 'Veba Doktoru', weight: 8, tags: ['zehir', 'nature'], family: 'wild', stat: { hp: 0.6, def: 0.3, str: -0.3 }, likes: { zehir: 4 } },
+    { id: 'duelist', name: 'Düellocu', weight: 10, tags: ['hiz', 'kritik'], family: 'martial', stat: { spd: 0.9, str: 0.4 }, likes: { hiz: 2.4, kritik: 2.2 } },
+    { id: 'elementalist', name: 'Element Ustası', weight: 9, tags: ['buyu', 'fire', 'water', 'nature'], family: 'arcane', stat: { str: 0.8, def: -0.4 }, likes: { fire: 1.8, water: 1.8, nature: 1.8, light: 1.8, buyu: 2 } },
+    { id: 'bloodhunter', name: 'Kan Avcısı', weight: 8, tags: ['kan', 'hiz', 'vahsi'], family: 'blood', stat: { spd: 0.7, str: 0.6, def: -0.4 }, likes: { kan: 3.5, kritik: 1.5 } },
+    { id: 'guardian', name: 'Muhafız', weight: 10, tags: ['savunma'], family: 'martial', stat: { def: 1.7, hp: 0.5, str: -0.6 }, likes: { savunma: 3.4 } },
+    { id: 'gambler', name: 'Kumarbaz', weight: 7, tags: ['kaos', 'kritik'], family: 'arcane', stat: { spd: 0.4 }, likes: { kaos: 3, kritik: 2.2 } },
+    { id: 'monk', name: 'Keşiş', weight: 9, tags: ['kutsal', 'hiz', 'neutral'], family: 'sacred', stat: { spd: 0.7, def: 0.6, str: -0.1 }, likes: { hiz: 2, kutsal: 2, savunma: 1.4 } },
+    { id: 'engineer', name: 'Savaş Mühendisi', weight: 8, tags: ['tekno', 'neutral'], family: 'tech', stat: { def: 0.8, str: 0.4, spd: -0.4 }, likes: { tekno: 4 } },
+    { id: 'oracle', name: 'Kâhin', weight: 7, tags: ['zaman', 'ruh', 'light'], family: 'cosmic', stat: { spd: 0.6, hp: 0.3, str: -0.3 }, likes: { zaman: 2.6, ruh: 2, kozmik: 1.8 } },
+    { id: 'bard', name: 'Savaş Ozanı', weight: 8, tags: ['buyu', 'neutral', 'kaos'], family: 'arcane', stat: { spd: 0.5, hp: 0.2 }, likes: { ruh: 1.7, buyu: 1.8, kaos: 1.7 } },
+    { id: 'exking', name: 'Devrik Hükümdar', weight: 4, tags: ['guc', 'kozmik', 'kutsal'], family: 'sacred', stat: { str: 0.9, hp: 0.8, def: 0.5 }, likes: { guc: 2.2, kozmik: 2.2, ruh: 1.4 } },
+    { id: 'executioner', name: 'Cellat', weight: 7, tags: ['guc', 'dark', 'kan'], family: 'blood', stat: { str: 1.5, spd: -0.8, hp: 0.4 }, likes: { guc: 2.4, kan: 1.8, dark: 1.6 } }
   ],
 
   /* ------------------------------------------------------------------ DURUM ETKİLERİ
    * dmg: uygulayanın STR değerinin oranı (tur başına, v ile çarpılır). */
   statuses: {
-    burn: { name: 'Yanma', icon: '🔥', turns: 3, dmg: 0.22, max: 2, desc: 'Tur başında sabit hasar.' },
-    poison: { name: 'Zehir', icon: '☠️', turns: 4, dmg: 0.075, stack: true, max: 8, desc: 'Her birikimde hasarı katlanır (en çok 8).' },
-    bleed: { name: 'Kanama', icon: '🩸', turns: 3, dmg: 0.24, max: 2, desc: 'Hamle sonunda hasar verir, iyileşmeyi yarıya indirir.' },
-    stun: { name: 'Sersemletme', icon: '💫', turns: 1, max: 1, desc: 'Bir sonraki hamleyi atlatır. Ardından 2 tur bağışıklık.' },
-    armorBreak: { name: 'Zırh Kırma', icon: '🔨', turns: 3, max: 1, defMul: 0.55, desc: 'Kalkanı parçalar, DEF değerini %45 düşürür.' },
-    chill: { name: 'Ayaz', icon: '❄️', turns: 3, max: 1, spdMul: 0.6, desc: 'SPD değerini %40 düşürür.' }
+    burn: { name: 'Yanma', turns: 3, dmg: 0.22, max: 2, desc: 'Tur başında sabit hasar.' },
+    poison: { name: 'Zehir', turns: 4, dmg: 0.075, stack: true, max: 8, desc: 'Her birikimde hasarı katlanır (en çok 8).' },
+    bleed: { name: 'Kanama', turns: 3, dmg: 0.24, max: 2, desc: 'Hamle sonunda hasar verir, iyileşmeyi yarıya indirir.' },
+    stun: { name: 'Sersemletme', turns: 1, max: 1, desc: 'Bir sonraki hamleyi atlatır. Ardından 2 tur bağışıklık.' },
+    armorBreak: { name: 'Zırh Kırma', turns: 3, max: 1, defMul: 0.55, desc: 'Kalkanı parçalar, DEF değerini %45 düşürür.' },
+    chill: { name: 'Ayaz', turns: 3, max: 1, spdMul: 0.6, desc: 'SPD değerini %40 düşürür.' }
   },
 
   /* ------------------------------------------------------------------ YETENEKLER (40) */
@@ -251,26 +251,26 @@ window.ProjectIdle.data = {
   /* ------------------------------------------------------------------ KAOS FAKTÖRLERİ (20)
    * stats: üretim anında çarpan. special: generator.js'te işlenen dönüşüm. */
   chaos: [
-    { id: 'dud', name: 'Hiçbir Şey (Dud)', icon: '💤', rarity: 'common', weight: 30, tags: ['neutral'], desc: 'Kaos bu sefer uğramadı. Kendisi de şaşkın.' },
-    { id: 'glass', name: 'Glass Cannon', icon: '💥', rarity: 'common', weight: 12, tags: ['guc', 'kritik'], desc: 'STR x1,5 — HP x0,7.', stats: { str: 1.5, hp: 0.7 } },
-    { id: 'colossus', name: 'Dev Kütle', icon: '🏋️', rarity: 'common', weight: 11, tags: ['savunma', 'guc'], desc: 'HP x1,35 — SPD x0,6.', stats: { hp: 1.35, spd: 0.6 } },
-    { id: 'feather', name: 'Tüy Beden', icon: '🍃', rarity: 'common', weight: 11, tags: ['hiz', 'ruh'], desc: 'SPD x1,7 — DEF x0,6.', stats: { spd: 1.7, def: 0.6 } },
-    { id: 'curse', name: 'Lanetli Kan', icon: '🩸', rarity: 'common', weight: 10, tags: ['kan', 'dark'], desc: 'STR x1,3 ama her tur HP’nin %1,5’ini kaybeder.', stats: { str: 1.3 }, effects: [{ on: 'turn', do: 'selfDamage', v: 0.015 }] },
-    { id: 'statswap', name: 'Stat Swap', icon: '🔀', rarity: 'rare', weight: 9, tags: ['kaos', 'zaman'], desc: 'En yüksek ve en düşük statının kademeleri yer değiştirir.', special: 'swap' },
-    { id: 'equalize', name: 'Kozmik Denge', icon: '⚖️', rarity: 'rare', weight: 7, tags: ['kozmik', 'kutsal', 'neutral'], desc: 'Tüm statlar ortalamada eşitlenir, sonra hepsi x1,08.', special: 'equalize', stats: { hp: 1.08, str: 1.08, def: 1.08, spd: 1.08 } },
-    { id: 'storm', name: 'Kaos Fırtınası', icon: '🌪️', rarity: 'rare', weight: 8, tags: ['kaos', 'buyu'], desc: 'Her stat ayrı ayrı x0,7 ile x1,5 arasında rastgele çarpılır.', special: 'storm' },
-    { id: 'dice', name: 'Kumarbazın Zarı', icon: '🎲', rarity: 'rare', weight: 8, tags: ['kaos', 'kritik'], desc: 'Her saldırının hasarı x0,4 ile x1,9 arasında zar atar.', effects: [{ on: 'attack', do: 'dmgMul', v: 1, dice: [0.4, 1.9] }] },
-    { id: 'doubledown', name: 'Double Down', icon: '✌️', rarity: 'rare', weight: 8, tags: ['kaos', 'guc'], desc: 'Yeteneğin etkisi iki katına çıkar. Zayıflığın da.', double: true },
-    { id: 'frenzy', name: 'Kan Sarhoşluğu', icon: '😵', rarity: 'rare', weight: 8, tags: ['kan', 'vahsi'], desc: 'HP %50’nin altında: +%45 hasar verir, %20 fazla hasar alır.', effects: [{ on: 'attack', hpBelow: 0.5, do: 'dmgMul', v: 1.45 }, { on: 'defend', hpBelow: 0.5, do: 'dmgMul', v: 1.2, quiet: true }] },
-    { id: 'tax', name: 'Kader Vergisi', icon: '🧾', rarity: 'rare', weight: 7, tags: ['neutral', 'kutsal'], desc: 'HP ve DEF x0,92 ama kritik ihtimali +%20.', stats: { hp: 0.92, def: 0.92 }, mods: { crit: 0.2 } },
-    { id: 'shift', name: 'Element Kayması', icon: '🌈', rarity: 'rare', weight: 7, tags: ['buyu', 'fire', 'water', 'nature'], desc: 'Her 2 turda bir rakibe üstün gelen elemente dönüşür.', effects: [{ on: 'turn', every: 2, do: 'shiftElement' }] },
-    { id: 'mimic', name: 'Mimic', icon: '🎭', rarity: 'epic', weight: 6, tags: ['kaos', 'ruh', 'zehir'], desc: 'Savaş başında rakibin yeteneğini kopyalar ve kendininkine ekler.', mimic: true },
-    { id: 'deathpact', name: 'Ölümle Pazarlık', icon: '🤝', rarity: 'epic', weight: 5, tags: ['ruh', 'dark'], desc: 'HP x0,85 ama ölünce bir kez %30 HP ile geri döner.', stats: { hp: 0.85 }, effects: [{ on: 'death', once: true, do: 'revive', v: 0.3 }] },
-    { id: 'paradox', name: 'Zaman Paradoksu', icon: '♾️', rarity: 'epic', weight: 5, tags: ['zaman', 'kozmik'], desc: '7. turda, HP yüzdesi rakibinden düşükse iki tarafın HP yüzdesi yer değiştirir.', effects: [{ on: 'turn', fromRound: 7, once: true, do: 'swapHp' }] },
-    { id: 'voidseal', name: 'Boşluk Mührü', icon: '🕳️', rarity: 'epic', weight: 5, tags: ['kozmik', 'dark', 'savunma'], desc: 'Bu karakterin savaşlarında element üstünlüğü işlemez. DEF x1,25.', stats: { def: 1.25 }, noElement: true },
-    { id: 'twinsoul', name: 'İkiz Ruh', icon: '👯', rarity: 'legendary', weight: 3.5, tags: ['ruh', 'kutsal'], desc: 'İkinci bir rastgele yeteneğe sahip olur.', special: 'secondTalent' },
-    { id: 'ascension', name: 'Ascension', icon: '🌠', rarity: 'legendary', weight: 3, tags: ['kozmik', 'kutsal', 'light'], desc: 'Tüm statlar x1,2.', stats: { hp: 1.2, str: 1.2, def: 1.2, spd: 1.2 } },
-    { id: 'godshard', name: 'Tanrı Kırığı', icon: '🔱', rarity: 'mythic', weight: 1, tags: ['kozmik', 'guc'], desc: 'Tüm statlar x1,15 ve yeteneğin etkisi iki katına çıkar.', stats: { hp: 1.15, str: 1.15, def: 1.15, spd: 1.15 }, doubleTalent: true }
+    { id: 'dud', name: 'Hiçbir Şey (Dud)', rarity: 'common', weight: 30, tags: ['neutral'], desc: 'Kaos bu sefer uğramadı. Kendisi de şaşkın.' },
+    { id: 'glass', name: 'Glass Cannon', rarity: 'common', weight: 12, tags: ['guc', 'kritik'], desc: 'STR x1,5 — HP x0,7.', stats: { str: 1.5, hp: 0.7 } },
+    { id: 'colossus', name: 'Dev Kütle', rarity: 'common', weight: 11, tags: ['savunma', 'guc'], desc: 'HP x1,35 — SPD x0,6.', stats: { hp: 1.35, spd: 0.6 } },
+    { id: 'feather', name: 'Tüy Beden', rarity: 'common', weight: 11, tags: ['hiz', 'ruh'], desc: 'SPD x1,7 — DEF x0,6.', stats: { spd: 1.7, def: 0.6 } },
+    { id: 'curse', name: 'Lanetli Kan', rarity: 'common', weight: 10, tags: ['kan', 'dark'], desc: 'STR x1,3 ama her tur HP’nin %1,5’ini kaybeder.', stats: { str: 1.3 }, effects: [{ on: 'turn', do: 'selfDamage', v: 0.015 }] },
+    { id: 'statswap', name: 'Stat Swap', rarity: 'rare', weight: 9, tags: ['kaos', 'zaman'], desc: 'En yüksek ve en düşük statının kademeleri yer değiştirir.', special: 'swap' },
+    { id: 'equalize', name: 'Kozmik Denge', rarity: 'rare', weight: 7, tags: ['kozmik', 'kutsal', 'neutral'], desc: 'Tüm statlar ortalamada eşitlenir, sonra hepsi x1,08.', special: 'equalize', stats: { hp: 1.08, str: 1.08, def: 1.08, spd: 1.08 } },
+    { id: 'storm', name: 'Kaos Fırtınası', rarity: 'rare', weight: 8, tags: ['kaos', 'buyu'], desc: 'Her stat ayrı ayrı x0,7 ile x1,5 arasında rastgele çarpılır.', special: 'storm' },
+    { id: 'dice', name: 'Kumarbazın Zarı', rarity: 'rare', weight: 8, tags: ['kaos', 'kritik'], desc: 'Her saldırının hasarı x0,4 ile x1,9 arasında zar atar.', effects: [{ on: 'attack', do: 'dmgMul', v: 1, dice: [0.4, 1.9] }] },
+    { id: 'doubledown', name: 'Double Down', rarity: 'rare', weight: 8, tags: ['kaos', 'guc'], desc: 'Yeteneğin etkisi iki katına çıkar. Zayıflığın da.', double: true },
+    { id: 'frenzy', name: 'Kan Sarhoşluğu', rarity: 'rare', weight: 8, tags: ['kan', 'vahsi'], desc: 'HP %50’nin altında: +%45 hasar verir, %20 fazla hasar alır.', effects: [{ on: 'attack', hpBelow: 0.5, do: 'dmgMul', v: 1.45 }, { on: 'defend', hpBelow: 0.5, do: 'dmgMul', v: 1.2, quiet: true }] },
+    { id: 'tax', name: 'Kader Vergisi', rarity: 'rare', weight: 7, tags: ['neutral', 'kutsal'], desc: 'HP ve DEF x0,92 ama kritik ihtimali +%20.', stats: { hp: 0.92, def: 0.92 }, mods: { crit: 0.2 } },
+    { id: 'shift', name: 'Element Kayması', rarity: 'rare', weight: 7, tags: ['buyu', 'fire', 'water', 'nature'], desc: 'Her 2 turda bir rakibe üstün gelen elemente dönüşür.', effects: [{ on: 'turn', every: 2, do: 'shiftElement' }] },
+    { id: 'mimic', name: 'Mimic', rarity: 'epic', weight: 6, tags: ['kaos', 'ruh', 'zehir'], desc: 'Savaş başında rakibin yeteneğini kopyalar ve kendininkine ekler.', mimic: true },
+    { id: 'deathpact', name: 'Ölümle Pazarlık', rarity: 'epic', weight: 5, tags: ['ruh', 'dark'], desc: 'HP x0,85 ama ölünce bir kez %30 HP ile geri döner.', stats: { hp: 0.85 }, effects: [{ on: 'death', once: true, do: 'revive', v: 0.3 }] },
+    { id: 'paradox', name: 'Zaman Paradoksu', rarity: 'epic', weight: 5, tags: ['zaman', 'kozmik'], desc: '7. turda, HP yüzdesi rakibinden düşükse iki tarafın HP yüzdesi yer değiştirir.', effects: [{ on: 'turn', fromRound: 7, once: true, do: 'swapHp' }] },
+    { id: 'voidseal', name: 'Boşluk Mührü', rarity: 'epic', weight: 5, tags: ['kozmik', 'dark', 'savunma'], desc: 'Bu karakterin savaşlarında element üstünlüğü işlemez. DEF x1,25.', stats: { def: 1.25 }, noElement: true },
+    { id: 'twinsoul', name: 'İkiz Ruh', rarity: 'legendary', weight: 3.5, tags: ['ruh', 'kutsal'], desc: 'İkinci bir rastgele yeteneğe sahip olur.', special: 'secondTalent' },
+    { id: 'ascension', name: 'Ascension', rarity: 'legendary', weight: 3, tags: ['kozmik', 'kutsal', 'light'], desc: 'Tüm statlar x1,2.', stats: { hp: 1.2, str: 1.2, def: 1.2, spd: 1.2 } },
+    { id: 'godshard', name: 'Tanrı Kırığı', rarity: 'mythic', weight: 1, tags: ['kozmik', 'guc'], desc: 'Tüm statlar x1,15 ve yeteneğin etkisi iki katına çıkar.', stats: { hp: 1.15, str: 1.15, def: 1.15, spd: 1.15 }, doubleTalent: true }
   ],
 
   /* ------------------------------------------------------------------ SOY AİLELERİ (8 aile, 80 güç)
@@ -279,7 +279,7 @@ window.ProjectIdle.data = {
   lineageRules: { archChance: 0.35 },
   lineages: [
     {
-      id: 'cosmic', name: 'Gerçeklik Yasası', icon: '🌌', color: '#8f9bff', powers: [
+      id: 'cosmic', name: 'Gerçeklik Yasası', color: '#7f8cb8', powers: [
         { id: 'l_timeecho', name: 'Zaman Yankısı', rarity: 'common', tags: ['zaman', 'buyu'], desc: 'Vuruştan sonra %20 ihtimalle aynı an tekrarlanır: %45 güçte ek darbe.', effects: [{ on: 'hit', chance: 0.2, do: 'strike', v: 0.45 }] },
         { id: 'l_inertia', name: 'Eylemsizlik Yasası', rarity: 'common', tags: ['kozmik', 'savunma'], desc: 'İlk 3 tur alınan darbe hasarı %18 azalır.', effects: [{ on: 'defend', untilRound: 3, do: 'dmgMul', v: 0.82 }] },
         { id: 'l_stardust', name: 'Yıldız Tozu İzi', rarity: 'common', tags: ['kozmik', 'light'], desc: 'Her 4 turda bir rakibe STR’nin %45’i kadar gerçek hasar yağar.', effects: [{ on: 'turn', every: 4, do: 'trueDmg', v: 0.45 }] },
@@ -293,7 +293,7 @@ window.ProjectIdle.data = {
       ]
     },
     {
-      id: 'tech', name: 'Sistem & Protokol', icon: '🧬', color: '#4de1ff', powers: [
+      id: 'tech', name: 'Sistem & Protokol', color: '#6f9c9e', powers: [
         { id: 'l_overheat', name: 'Aşırı Isınma Protokolü', rarity: 'common', tags: ['tekno', 'fire'], desc: 'HP %40’ın altındayken hasarı %25 artar ama her tur HP’sinin %1’i yanar.', effects: [{ on: 'attack', hpBelow: 0.4, do: 'dmgMul', v: 1.25 }, { on: 'turn', hpBelow: 0.4, do: 'selfDamage', v: 0.01 }] },
         { id: 'l_corepatch', name: 'Çekirdek Yaması', rarity: 'common', tags: ['tekno', 'savunma'], desc: 'Her 5 turda bir olumsuz durumları siler ve %5 HP onarır.', effects: [{ on: 'turn', every: 5, do: 'cleanse' }, { on: 'turn', every: 5, do: 'heal', v: 0.05 }] },
         { id: 'l_firewall', name: 'Güvenlik Duvarı', rarity: 'common', tags: ['tekno', 'savunma', 'fire'], desc: 'Savaşa maksimum HP’nin %7’si kadar Kalkan ile başlar. Yanma ve Zehir %40 az hasar verir.', mods: { taken_burn: -0.4, taken_poison: -0.4 }, effects: [{ on: 'start', do: 'shield', v: 0.07 }] },
@@ -307,7 +307,7 @@ window.ProjectIdle.data = {
       ]
     },
     {
-      id: 'blood', name: 'Kan Yemini', icon: '🩸', color: '#ff5470', powers: [
+      id: 'blood', name: 'Kan Yemini', color: '#c4524c', powers: [
         { id: 'l_blooddebt', name: 'Kan Borcu', rarity: 'common', tags: ['kan', 'kaos'], desc: 'Hasarı %13 artar ama her vuruş kendi HP’sinin %1’ine mal olur.', effects: [{ on: 'attack', do: 'dmgMul', v: 1.13, quiet: true }, { on: 'hit', do: 'selfDamage', v: 0.01 }] },
         { id: 'l_clot', name: 'Çabuk Pıhtı', rarity: 'common', tags: ['kan', 'savunma'], desc: 'Kanama %60 az hasar verir. Her 4 turda bir %5 HP iyileşir.', mods: { taken_bleed: -0.6 }, effects: [{ on: 'turn', every: 4, do: 'heal', v: 0.05 }] },
         { id: 'l_scent', name: 'Kan Kokusu', rarity: 'common', tags: ['kan', 'vahsi'], desc: 'HP’si %50’nin altındaki rakibe %14 fazla hasar.', effects: [{ on: 'attack', foeHpBelow: 0.5, do: 'dmgMul', v: 1.14 }] },
@@ -321,7 +321,7 @@ window.ProjectIdle.data = {
       ]
     },
     {
-      id: 'wild', name: 'İlkel İçgüdü', icon: '🐾', color: '#8bd450', powers: [
+      id: 'wild', name: 'İlkel İçgüdü', color: '#8f9d52', powers: [
         { id: 'l_patience', name: 'Avcı Sabrı', rarity: 'common', tags: ['vahsi', 'kritik'], desc: '3. turdan itibaren hasarı %9 artar.', effects: [{ on: 'attack', fromRound: 3, do: 'dmgMul', v: 1.09, quiet: true }] },
         { id: 'l_thickhide', name: 'Kalın Post', rarity: 'common', tags: ['vahsi', 'savunma'], desc: 'Kritik darbe alma ihtimali −%5, aldığı darbe hasarı −%5.', mods: { critTaken: -0.05 }, effects: [{ on: 'defend', do: 'dmgMul', v: 0.95, quiet: true }] },
         { id: 'l_hibernation', name: 'Kış Uykusu', rarity: 'common', tags: ['nature', 'water'], desc: 'HP %50’nin altındayken her tur %2 HP iyileşir.', effects: [{ on: 'turn', hpBelow: 0.5, do: 'heal', v: 0.02 }] },
@@ -335,7 +335,7 @@ window.ProjectIdle.data = {
       ]
     },
     {
-      id: 'sacred', name: 'İlahi Mühür', icon: '📿', color: '#ffe27a', powers: [
+      id: 'sacred', name: 'İlahi Mühür', color: '#d3b978', powers: [
         { id: 'l_brokenoath', name: 'Kırık Yemin', rarity: 'common', tags: ['kutsal', 'dark'], desc: 'HP %30’un altındayken aldığı darbe hasarı %25 azalır.', effects: [{ on: 'defend', hpBelow: 0.3, do: 'dmgMul', v: 0.75 }] },
         { id: 'l_vigil', name: 'Gece Nöbeti', rarity: 'common', tags: ['kutsal', 'savunma'], desc: 'Savaşa %6 Kalkan ve +%6 DEF ile başlar.', effects: [{ on: 'start', do: 'shield', v: 0.06 }, { on: 'start', do: 'buff', stat: 'def', v: 0.06, quiet: true }] },
         { id: 'l_tithe', name: 'Ondalık', rarity: 'common', tags: ['kutsal', 'neutral'], desc: 'Rakip bağışını peşin öder: savaşa %7 STR kaybıyla başlar.', effects: [{ on: 'start', do: 'debuff', stat: 'str', v: 0.07 }] },
@@ -349,7 +349,7 @@ window.ProjectIdle.data = {
       ]
     },
     {
-      id: 'shadow', name: 'Öte-Dünya Fısıltısı', icon: '🌘', color: '#a98bd8', powers: [
+      id: 'shadow', name: 'Öte-Dünya Fısıltısı', color: '#94829f', powers: [
         { id: 'l_gravechill', name: 'Mezar Soğuğu', rarity: 'common', tags: ['ruh', 'water'], desc: 'Vuruşlar %20 ihtimalle Ayaz uygular.', effects: [{ on: 'hit', chance: 0.2, do: 'status', status: 'chill', v: 1 }] },
         { id: 'l_whisper', name: 'Ense Fısıltısı', rarity: 'common', tags: ['dark', 'ruh'], desc: 'Her tur %30 ihtimalle rakibin DEF’i %6 düşer.', effects: [{ on: 'turn', chance: 0.3, do: 'debuff', stat: 'def', v: 0.06 }] },
         { id: 'l_cutstrings', name: 'Kesik İpler', rarity: 'common', tags: ['ruh', 'kaos'], desc: 'Kaçınma ihtimali +%5. İpi olmayan bir şeyi çekemezsiniz.', mods: { dodge: 0.05 } },
@@ -363,7 +363,7 @@ window.ProjectIdle.data = {
       ]
     },
     {
-      id: 'arcane', name: 'Yasak Rün', icon: '📜', color: '#e07bff', powers: [
+      id: 'arcane', name: 'Yasak Rün', color: '#a878a0', powers: [
         { id: 'l_unstablerune', name: 'Kararsız Rün', rarity: 'common', tags: ['buyu', 'kaos'], desc: 'Her saldırının hasarı x0,8 ile x1,35 arasında dalgalanır.', effects: [{ on: 'attack', do: 'dmgMul', v: 1, dice: [0.8, 1.35] }] },
         { id: 'l_inkskin', name: 'Mürekkep Deri', rarity: 'common', tags: ['buyu', 'savunma'], desc: 'Her 4 turda bir dövmeleri %6 Kalkan örer.', effects: [{ on: 'turn', every: 4, do: 'shield', v: 0.06 }] },
         { id: 'l_sparkrune', name: 'Kıvılcım Rünü', rarity: 'common', tags: ['fire', 'buyu'], desc: 'Vuruşlar %20 ihtimalle Yanma uygular.', effects: [{ on: 'hit', chance: 0.2, do: 'status', status: 'burn', v: 1 }] },
@@ -377,7 +377,7 @@ window.ProjectIdle.data = {
       ]
     },
     {
-      id: 'martial', name: 'Savaş Doktrini', icon: '⚔️', color: '#ff9d5c', powers: [
+      id: 'martial', name: 'Savaş Doktrini', color: '#bd8055', powers: [
         { id: 'l_shieldwall', name: 'Kalkan Duvarı', rarity: 'common', tags: ['savunma', 'neutral'], desc: 'Savaşa DEF +%14 ile başlar.', effects: [{ on: 'start', do: 'buff', stat: 'def', v: 0.14 }] },
         { id: 'l_highground', name: 'Yüksek Zemin', rarity: 'common', tags: ['guc', 'hiz'], desc: 'İlk 2 tur hasarı %18 artar.', effects: [{ on: 'attack', untilRound: 2, do: 'dmgMul', v: 1.18 }] },
         { id: 'l_logistics', name: 'İkmal Hattı', rarity: 'common', tags: ['neutral', 'tekno'], desc: 'Her 3 turda bir %3 HP iyileşir.', effects: [{ on: 'turn', every: 3, do: 'heal', v: 0.03 }] },
@@ -395,48 +395,48 @@ window.ProjectIdle.data = {
   /* ------------------------------------------------------------------ İMZA YADİGÂRLAR (38)
    * flavor: kartta görünen tek cümlelik geçmiş; savaşa etkisi yoktur. */
   relics: [
-    { id: 'r_fists', name: 'Çıplak Yumruk (Silahsız)', icon: '👊', rarity: 'common', tags: ['neutral', 'guc'], desc: 'Taşıyacak yükü yok: savaşa SPD +%8 ile başlar, hasarı %4 artar.', flavor: 'Kılıcını kumarda kaybetti, yumruklarını kimse masaya kabul etmedi.', effects: [{ on: 'start', do: 'buff', stat: 'spd', v: 0.08 }, { on: 'attack', do: 'dmgMul', v: 1.04, quiet: true }] },
-    { id: 'r_cleaver', name: 'Kasap Dükkânından Satır', icon: '🔪', rarity: 'common', tags: ['kan', 'guc'], desc: 'Vuruşlar %20 ihtimalle Kanama açar.', flavor: 'Üzerinde hâlâ “kuzu, 2 kilo” yazan bir etiket var.', effects: [{ on: 'hit', chance: 0.2, do: 'status', status: 'bleed', v: 1 }] },
-    { id: 'r_potlid', name: 'Büyükannenin Tencere Kapağı', icon: '🍲', rarity: 'common', tags: ['savunma', 'neutral'], desc: 'Aldığı darbe hasarı %6 azalır.', flavor: 'Üç kuşak çorbayı ve iki kuşatmayı aynı ciddiyetle atlattı.', effects: [{ on: 'defend', do: 'dmgMul', v: 0.94, quiet: true }] },
-    { id: 'r_rustdagger', name: 'Paslı Hançer', icon: '🗡️', rarity: 'common', tags: ['zehir', 'hiz'], desc: 'Vuruşlar %25 ihtimalle 1 birikim Zehir bulaştırır.', flavor: 'Pasını silmeyi teklif eden herkes ertesi gün hastalandı.', effects: [{ on: 'hit', chance: 0.25, do: 'status', status: 'poison', v: 1 }] },
-    { id: 'r_slingshot', name: 'Okul Kaçkınının Sapanı', icon: '🎯', rarity: 'common', tags: ['hiz', 'kritik'], desc: 'Kritik ihtimali +%6.', flavor: 'Kırdığı ilk cam müdürün odasınındı, isabet tesadüf değildi.', mods: { crit: 0.06 } },
-    { id: 'r_wrench', name: 'Yarım Kalmış İngiliz Anahtarı', icon: '🔧', rarity: 'common', tags: ['tekno', 'neutral'], desc: 'Her 4 turda bir DEF %7, STR %4 artar.', flavor: 'Diğer yarısını arayan bir usta var ve usta acele ediyor.', effects: [{ on: 'turn', every: 4, do: 'buff', stat: 'def', v: 0.07 }, { on: 'turn', every: 4, do: 'buff', stat: 'str', v: 0.04 }] },
-    { id: 'r_branch', name: 'Şimşek Çarpmış Dal', icon: '🌿', rarity: 'common', tags: ['nature', 'buyu'], desc: 'Her 2 turda bir %2 HP iyileşir.', flavor: 'Ağaç öldü, dal bunu henüz duymadı.', effects: [{ on: 'turn', every: 2, do: 'heal', v: 0.02 }] },
-    { id: 'r_flask', name: 'Dipsiz Matara', icon: '🍶', rarity: 'common', tags: ['water', 'nature'], desc: 'Yanma %50 az hasar verir. Vuruşlar %12 ihtimalle Ayaz uygular.', flavor: 'İçindeki deniz, sahibinden daha uzun süredir susuz.', mods: { taken_burn: -0.5 }, effects: [{ on: 'hit', chance: 0.12, do: 'status', status: 'chill', v: 1 }] },
-    { id: 'r_matches', name: 'Islak Kibrit Kutusu', icon: '🔥', rarity: 'common', tags: ['fire', 'kaos'], desc: 'Her tur %15 ihtimalle biri tutuşur ve rakibe Yanma uygular.', flavor: 'Kutuda tek kibrit kalmıştı, otuz yıldır tek kibrit kalıyor.', effects: [{ on: 'turn', chance: 0.15, do: 'status', status: 'burn', v: 1 }] },
-    { id: 'r_beads', name: 'Bir Boncuğu Eksik Tespih', icon: '📿', rarity: 'common', tags: ['kutsal', 'ruh'], desc: 'Her 5 turda bir %6 HP iyileşir.', flavor: 'Otuz üçüncü boncuğu kimin aldığını herkes biliyor, kimse söylemiyor.', effects: [{ on: 'turn', every: 5, do: 'heal', v: 0.06 }] },
-    { id: 'r_mask', name: 'Tek Gözlü Maske', icon: '🎭', rarity: 'common', tags: ['dark', 'ruh'], desc: 'Rakip savaşa %5 STR kaybıyla başlar.', flavor: 'Göz deliği tek, ama iki gözün de baktığı hissediliyor.', effects: [{ on: 'start', do: 'debuff', stat: 'str', v: 0.05 }] },
-    { id: 'r_bonedice', name: 'Kemik Zar', icon: '🎲', rarity: 'common', tags: ['kaos', 'kritik'], desc: 'Her saldırıda %15 ihtimalle %40 fazla hasar.', flavor: 'Kimin kemiği olduğu sorusuna hep aynı cevap verilir: “Kaybedenin.”', effects: [{ on: 'attack', chance: 0.15, do: 'dmgMul', v: 1.4 }] },
+    { id: 'r_fists', name: 'Çıplak Yumruk (Silahsız)', rarity: 'common', tags: ['neutral', 'guc'], desc: 'Taşıyacak yükü yok: savaşa SPD +%8 ile başlar, hasarı %4 artar.', flavor: 'Kılıcını kumarda kaybetti, yumruklarını kimse masaya kabul etmedi.', effects: [{ on: 'start', do: 'buff', stat: 'spd', v: 0.08 }, { on: 'attack', do: 'dmgMul', v: 1.04, quiet: true }] },
+    { id: 'r_cleaver', name: 'Kasap Dükkânından Satır', rarity: 'common', tags: ['kan', 'guc'], desc: 'Vuruşlar %20 ihtimalle Kanama açar.', flavor: 'Üzerinde hâlâ “kuzu, 2 kilo” yazan bir etiket var.', effects: [{ on: 'hit', chance: 0.2, do: 'status', status: 'bleed', v: 1 }] },
+    { id: 'r_potlid', name: 'Büyükannenin Tencere Kapağı', rarity: 'common', tags: ['savunma', 'neutral'], desc: 'Aldığı darbe hasarı %6 azalır.', flavor: 'Üç kuşak çorbayı ve iki kuşatmayı aynı ciddiyetle atlattı.', effects: [{ on: 'defend', do: 'dmgMul', v: 0.94, quiet: true }] },
+    { id: 'r_rustdagger', name: 'Paslı Hançer', rarity: 'common', tags: ['zehir', 'hiz'], desc: 'Vuruşlar %25 ihtimalle 1 birikim Zehir bulaştırır.', flavor: 'Pasını silmeyi teklif eden herkes ertesi gün hastalandı.', effects: [{ on: 'hit', chance: 0.25, do: 'status', status: 'poison', v: 1 }] },
+    { id: 'r_slingshot', name: 'Okul Kaçkınının Sapanı', rarity: 'common', tags: ['hiz', 'kritik'], desc: 'Kritik ihtimali +%6.', flavor: 'Kırdığı ilk cam müdürün odasınındı, isabet tesadüf değildi.', mods: { crit: 0.06 } },
+    { id: 'r_wrench', name: 'Yarım Kalmış İngiliz Anahtarı', rarity: 'common', tags: ['tekno', 'neutral'], desc: 'Her 4 turda bir DEF %7, STR %4 artar.', flavor: 'Diğer yarısını arayan bir usta var ve usta acele ediyor.', effects: [{ on: 'turn', every: 4, do: 'buff', stat: 'def', v: 0.07 }, { on: 'turn', every: 4, do: 'buff', stat: 'str', v: 0.04 }] },
+    { id: 'r_branch', name: 'Şimşek Çarpmış Dal', rarity: 'common', tags: ['nature', 'buyu'], desc: 'Her 2 turda bir %2 HP iyileşir.', flavor: 'Ağaç öldü, dal bunu henüz duymadı.', effects: [{ on: 'turn', every: 2, do: 'heal', v: 0.02 }] },
+    { id: 'r_flask', name: 'Dipsiz Matara', rarity: 'common', tags: ['water', 'nature'], desc: 'Yanma %50 az hasar verir. Vuruşlar %12 ihtimalle Ayaz uygular.', flavor: 'İçindeki deniz, sahibinden daha uzun süredir susuz.', mods: { taken_burn: -0.5 }, effects: [{ on: 'hit', chance: 0.12, do: 'status', status: 'chill', v: 1 }] },
+    { id: 'r_matches', name: 'Islak Kibrit Kutusu', rarity: 'common', tags: ['fire', 'kaos'], desc: 'Her tur %15 ihtimalle biri tutuşur ve rakibe Yanma uygular.', flavor: 'Kutuda tek kibrit kalmıştı, otuz yıldır tek kibrit kalıyor.', effects: [{ on: 'turn', chance: 0.15, do: 'status', status: 'burn', v: 1 }] },
+    { id: 'r_beads', name: 'Bir Boncuğu Eksik Tespih', rarity: 'common', tags: ['kutsal', 'ruh'], desc: 'Her 5 turda bir %6 HP iyileşir.', flavor: 'Otuz üçüncü boncuğu kimin aldığını herkes biliyor, kimse söylemiyor.', effects: [{ on: 'turn', every: 5, do: 'heal', v: 0.06 }] },
+    { id: 'r_mask', name: 'Tek Gözlü Maske', rarity: 'common', tags: ['dark', 'ruh'], desc: 'Rakip savaşa %5 STR kaybıyla başlar.', flavor: 'Göz deliği tek, ama iki gözün de baktığı hissediliyor.', effects: [{ on: 'start', do: 'debuff', stat: 'str', v: 0.05 }] },
+    { id: 'r_bonedice', name: 'Kemik Zar', rarity: 'common', tags: ['kaos', 'kritik'], desc: 'Her saldırıda %15 ihtimalle %40 fazla hasar.', flavor: 'Kimin kemiği olduğu sorusuna hep aynı cevap verilir: “Kaybedenin.”', effects: [{ on: 'attack', chance: 0.15, do: 'dmgMul', v: 1.4 }] },
 
-    { id: 'r_leadseal', name: 'Vergi Memurunun Kurşun Mührü', icon: '🧾', rarity: 'rare', tags: ['neutral', 'kaos'], desc: 'Her 3 turda bir rakibin STR’sinin %5’ini vergi olarak keser ve kendine yazar.', flavor: 'Ölümden kaçanı çok gördü, kendisinden kaçabileni hiç görmedi.', effects: [{ on: 'turn', every: 3, do: 'steal', stat: 'str', v: 0.05 }] },
-    { id: 'r_spear', name: 'Eski Sahibini Arayan Mızrak', icon: '🔱', rarity: 'rare', tags: ['ruh', 'hiz'], desc: 'DEF’in %10’unu yok sayar. Vuruştan sonra %12 ihtimalle %50 güçte kendi kendine saplanır.', flavor: 'Her dövüşte titrer, çünkü her rakibi bir anlığına eski sahibi sanır.', mods: { pen: 0.1 }, effects: [{ on: 'hit', chance: 0.12, do: 'strike', v: 0.5 }] },
-    { id: 'r_anchor', name: 'Batık Kalyonun Çapası', icon: '⚓', rarity: 'rare', tags: ['water', 'guc'], desc: 'Hasarı %14 artar ama savaşa SPD −%8 ile başlar.', flavor: 'Gemi battığında çapa yukarıdaydı, bunu kimse açıklayamadı.', effects: [{ on: 'attack', do: 'dmgMul', v: 1.14, quiet: true }, { on: 'start', do: 'buff', stat: 'spd', v: -0.08 }] },
-    { id: 'r_net', name: 'Görünmez Balıkçının Ağı', icon: '🕸️', rarity: 'rare', tags: ['water', 'hiz'], desc: 'Rakip savaşa %16 SPD kaybıyla başlar.', flavor: 'Ağ her sabah dolu çekilir, balıkçıyı ise gören olmadı.', effects: [{ on: 'start', do: 'debuff', stat: 'spd', v: 0.16 }] },
-    { id: 'r_syringe', name: 'Veba Yılından Kalma Şırınga', icon: '💉', rarity: 'rare', tags: ['zehir', 'kan'], desc: 'Rakip savaşa 2 birikim Zehir ile başlar. Vuruşlar %15 ihtimalle 1 birikim ekler.', flavor: 'Etiketinde “ilaç” yazıyor, altına kurşun kalemle bir soru işareti konmuş.', effects: [{ on: 'start', do: 'status', status: 'poison', v: 2 }, { on: 'hit', chance: 0.15, do: 'status', status: 'poison', v: 1 }] },
-    { id: 'r_mirrorshield', name: 'Sırrı Dökülmüş Ayna Kalkan', icon: '🛡️', rarity: 'rare', tags: ['light', 'savunma'], desc: 'Aldığı darbe hasarının %12’sini geri yansıtır.', flavor: 'Yansımanız içinde yarım saniye geç hareket ediyor.', effects: [{ on: 'damaged', do: 'reflect', v: 0.12 }] },
-    { id: 'r_bonesaw', name: 'Cerrahın Kemik Testeresi', icon: '⚙️', rarity: 'rare', tags: ['kan', 'tekno'], desc: 'Kritik hasarı +%15. Vuruşlar %20 ihtimalle Zırh Kırma uygular.', flavor: 'Cerrah diplomasını hiç göstermedi, testeresini herkese gösterdi.', mods: { critMul: 0.15 }, effects: [{ on: 'hit', chance: 0.2, do: 'status', status: 'armorBreak', v: 1 }] },
-    { id: 'r_horn', name: 'Cevapsız Av Borusu', icon: '📯', rarity: 'rare', tags: ['vahsi', 'guc'], desc: 'Savaşa STR +%7 ile başlar. HP %50’nin altına indiğinde bir kez daha öter: STR +%12.', flavor: 'Ormandan bir kez cevap geldi ve o günden beri köyde boru çalınmıyor.', effects: [{ on: 'start', do: 'buff', stat: 'str', v: 0.07 }, { on: 'turn', hpBelow: 0.5, once: true, do: 'buff', stat: 'str', v: 0.12 }] },
-    { id: 'r_milktooth', name: 'Kurdun Süt Dişi', icon: '🐺', rarity: 'rare', tags: ['vahsi', 'kan'], desc: '%5 can çalma. HP’si %40’ın altındaki rakibe %12 fazla hasar.', flavor: 'Kurt büyüdü, dişini geri istemeye utanıyor.', mods: { lifesteal: 0.05 }, effects: [{ on: 'attack', foeHpBelow: 0.4, do: 'dmgMul', v: 1.12 }] },
-    { id: 'r_ragdoll', name: 'İğneli Bez Bebek', icon: '🧸', rarity: 'rare', tags: ['dark', 'kaos'], desc: 'Darbe alınca %22 ihtimalle saldırgana STR’nin %35’i kadar gerçek hasar verir.', flavor: 'Kime benzediğini söylemek ayıp kaçar, ama düğme gözler aynı onun.', effects: [{ on: 'damaged', chance: 0.22, do: 'trueDmg', v: 0.35 }] },
+    { id: 'r_leadseal', name: 'Vergi Memurunun Kurşun Mührü', rarity: 'rare', tags: ['neutral', 'kaos'], desc: 'Her 3 turda bir rakibin STR’sinin %5’ini vergi olarak keser ve kendine yazar.', flavor: 'Ölümden kaçanı çok gördü, kendisinden kaçabileni hiç görmedi.', effects: [{ on: 'turn', every: 3, do: 'steal', stat: 'str', v: 0.05 }] },
+    { id: 'r_spear', name: 'Eski Sahibini Arayan Mızrak', rarity: 'rare', tags: ['ruh', 'hiz'], desc: 'DEF’in %10’unu yok sayar. Vuruştan sonra %12 ihtimalle %50 güçte kendi kendine saplanır.', flavor: 'Her dövüşte titrer, çünkü her rakibi bir anlığına eski sahibi sanır.', mods: { pen: 0.1 }, effects: [{ on: 'hit', chance: 0.12, do: 'strike', v: 0.5 }] },
+    { id: 'r_anchor', name: 'Batık Kalyonun Çapası', rarity: 'rare', tags: ['water', 'guc'], desc: 'Hasarı %14 artar ama savaşa SPD −%8 ile başlar.', flavor: 'Gemi battığında çapa yukarıdaydı, bunu kimse açıklayamadı.', effects: [{ on: 'attack', do: 'dmgMul', v: 1.14, quiet: true }, { on: 'start', do: 'buff', stat: 'spd', v: -0.08 }] },
+    { id: 'r_net', name: 'Görünmez Balıkçının Ağı', rarity: 'rare', tags: ['water', 'hiz'], desc: 'Rakip savaşa %16 SPD kaybıyla başlar.', flavor: 'Ağ her sabah dolu çekilir, balıkçıyı ise gören olmadı.', effects: [{ on: 'start', do: 'debuff', stat: 'spd', v: 0.16 }] },
+    { id: 'r_syringe', name: 'Veba Yılından Kalma Şırınga', rarity: 'rare', tags: ['zehir', 'kan'], desc: 'Rakip savaşa 2 birikim Zehir ile başlar. Vuruşlar %15 ihtimalle 1 birikim ekler.', flavor: 'Etiketinde “ilaç” yazıyor, altına kurşun kalemle bir soru işareti konmuş.', effects: [{ on: 'start', do: 'status', status: 'poison', v: 2 }, { on: 'hit', chance: 0.15, do: 'status', status: 'poison', v: 1 }] },
+    { id: 'r_mirrorshield', name: 'Sırrı Dökülmüş Ayna Kalkan', rarity: 'rare', tags: ['light', 'savunma'], desc: 'Aldığı darbe hasarının %12’sini geri yansıtır.', flavor: 'Yansımanız içinde yarım saniye geç hareket ediyor.', effects: [{ on: 'damaged', do: 'reflect', v: 0.12 }] },
+    { id: 'r_bonesaw', name: 'Cerrahın Kemik Testeresi', rarity: 'rare', tags: ['kan', 'tekno'], desc: 'Kritik hasarı +%15. Vuruşlar %20 ihtimalle Zırh Kırma uygular.', flavor: 'Cerrah diplomasını hiç göstermedi, testeresini herkese gösterdi.', mods: { critMul: 0.15 }, effects: [{ on: 'hit', chance: 0.2, do: 'status', status: 'armorBreak', v: 1 }] },
+    { id: 'r_horn', name: 'Cevapsız Av Borusu', rarity: 'rare', tags: ['vahsi', 'guc'], desc: 'Savaşa STR +%7 ile başlar. HP %50’nin altına indiğinde bir kez daha öter: STR +%12.', flavor: 'Ormandan bir kez cevap geldi ve o günden beri köyde boru çalınmıyor.', effects: [{ on: 'start', do: 'buff', stat: 'str', v: 0.07 }, { on: 'turn', hpBelow: 0.5, once: true, do: 'buff', stat: 'str', v: 0.12 }] },
+    { id: 'r_milktooth', name: 'Kurdun Süt Dişi', rarity: 'rare', tags: ['vahsi', 'kan'], desc: '%5 can çalma. HP’si %40’ın altındaki rakibe %12 fazla hasar.', flavor: 'Kurt büyüdü, dişini geri istemeye utanıyor.', mods: { lifesteal: 0.05 }, effects: [{ on: 'attack', foeHpBelow: 0.4, do: 'dmgMul', v: 1.12 }] },
+    { id: 'r_ragdoll', name: 'İğneli Bez Bebek', rarity: 'rare', tags: ['dark', 'kaos'], desc: 'Darbe alınca %22 ihtimalle saldırgana STR’nin %35’i kadar gerçek hasar verir.', flavor: 'Kime benzediğini söylemek ayıp kaçar, ama düğme gözler aynı onun.', effects: [{ on: 'damaged', chance: 0.22, do: 'trueDmg', v: 0.35 }] },
 
-    { id: 'r_clockhand', name: 'Kırık Saat Kulesi’nin Akrebi', icon: '🕰️', rarity: 'epic', tags: ['zaman', 'tekno'], desc: 'Her 3. turda hasarı %30 artar ve rakibin SPD’si %6 düşer.', flavor: 'Kule yıkıldı ama akrep hâlâ üçü on yedi geçeyi gösteriyor.', effects: [{ on: 'turn', every: 3, do: 'debuff', stat: 'spd', v: 0.06 }, { on: 'attack', every: 3, do: 'dmgMul', v: 1.3 }] },
-    { id: 'r_lantern', name: 'Güneşin Unuttuğu Fener', icon: '🏮', rarity: 'epic', tags: ['light', 'kutsal'], desc: 'Her 3 turda bir STR’nin %40’ı kadar gerçek hasar saçar. Karanlık rakiplere %12 fazla hasar.', flavor: 'Güneş onu bir akşam yanında getirmeyi unuttu, fener hâlâ alıngan.', effects: [{ on: 'turn', every: 3, do: 'trueDmg', v: 0.4 }, { on: 'attack', foeElement: 'dark', do: 'dmgMul', v: 1.12 }] },
-    { id: 'r_meltingcrown', name: 'Eriyen Taç', icon: '👑', rarity: 'epic', tags: ['fire', 'guc'], desc: 'Savaşa STR +%20 ile başlar, taç eridikçe her tur STR %1 düşer.', flavor: 'Her hükümdarın alnında aynı yanık izini bıraktı.', effects: [{ on: 'start', do: 'buff', stat: 'str', v: 0.2 }, { on: 'turn', do: 'buff', stat: 'str', v: -0.01, quiet: true }] },
-    { id: 'r_diary', name: 'Kendini Yazan Defter', icon: '📖', rarity: 'epic', tags: ['buyu', 'zaman'], desc: 'Her tur %40 ihtimalle galibiyeti bir satır daha yazar: STR %7 artar.', flavor: 'Son sayfası dolu ve herkes onu okumadan kapatıyor.', effects: [{ on: 'turn', chance: 0.4, do: 'buff', stat: 'str', v: 0.07 }] },
-    { id: 'r_spareheart', name: 'Kavanozdaki Yedek Kalp', icon: '❤️', rarity: 'epic', tags: ['kan', 'ruh'], desc: 'HP %35’in altına indiğinde bir kez %18 HP iyileşir.', flavor: 'Kapağı her gece aynı saatte içeriden iki kez tıklatılıyor.', effects: [{ on: 'turn', hpBelow: 0.35, once: true, do: 'heal', v: 0.18 }] },
-    { id: 'r_errorcube', name: 'Hesap Hatası Küpü', icon: '🧊', rarity: 'epic', tags: ['tekno', 'kaos'], desc: 'Her saldırının hasarı x0,75 ile x1,55 arasında yuvarlanır.', flavor: 'Yedi yüzü var, sayan herkes altı buluyor.', effects: [{ on: 'attack', do: 'dmgMul', v: 1, dice: [0.75, 1.55] }] },
-    { id: 'r_batcloak', name: 'Yarasa Derisinden Pelerin', icon: '🦇', rarity: 'epic', tags: ['dark', 'hiz'], desc: 'Kaçınma +%7, kritik ihtimali +%5.', flavor: 'Baş aşağı asılmazsa kırışıyor ve küsüyor.', mods: { dodge: 0.07, crit: 0.05 } },
-    { id: 'r_bell', name: 'Kimsenin Çalmadığı Çan', icon: '🔔', rarity: 'epic', tags: ['kutsal', 'savunma'], desc: 'Çan kendiliğinden çalar: rakip savaşa Sersemlemiş başlar, ilk hamlesini kaçırır.', flavor: 'Köyde ip yok, zangoç yok, ama her cenazeden bir gün önce ses var.', effects: [{ on: 'start', do: 'status', status: 'stun', v: 1 }] },
+    { id: 'r_clockhand', name: 'Kırık Saat Kulesi’nin Akrebi', rarity: 'epic', tags: ['zaman', 'tekno'], desc: 'Her 3. turda hasarı %30 artar ve rakibin SPD’si %6 düşer.', flavor: 'Kule yıkıldı ama akrep hâlâ üçü on yedi geçeyi gösteriyor.', effects: [{ on: 'turn', every: 3, do: 'debuff', stat: 'spd', v: 0.06 }, { on: 'attack', every: 3, do: 'dmgMul', v: 1.3 }] },
+    { id: 'r_lantern', name: 'Güneşin Unuttuğu Fener', rarity: 'epic', tags: ['light', 'kutsal'], desc: 'Her 3 turda bir STR’nin %40’ı kadar gerçek hasar saçar. Karanlık rakiplere %12 fazla hasar.', flavor: 'Güneş onu bir akşam yanında getirmeyi unuttu, fener hâlâ alıngan.', effects: [{ on: 'turn', every: 3, do: 'trueDmg', v: 0.4 }, { on: 'attack', foeElement: 'dark', do: 'dmgMul', v: 1.12 }] },
+    { id: 'r_meltingcrown', name: 'Eriyen Taç', rarity: 'epic', tags: ['fire', 'guc'], desc: 'Savaşa STR +%20 ile başlar, taç eridikçe her tur STR %1 düşer.', flavor: 'Her hükümdarın alnında aynı yanık izini bıraktı.', effects: [{ on: 'start', do: 'buff', stat: 'str', v: 0.2 }, { on: 'turn', do: 'buff', stat: 'str', v: -0.01, quiet: true }] },
+    { id: 'r_diary', name: 'Kendini Yazan Defter', rarity: 'epic', tags: ['buyu', 'zaman'], desc: 'Her tur %40 ihtimalle galibiyeti bir satır daha yazar: STR %7 artar.', flavor: 'Son sayfası dolu ve herkes onu okumadan kapatıyor.', effects: [{ on: 'turn', chance: 0.4, do: 'buff', stat: 'str', v: 0.07 }] },
+    { id: 'r_spareheart', name: 'Kavanozdaki Yedek Kalp', rarity: 'epic', tags: ['kan', 'ruh'], desc: 'HP %35’in altına indiğinde bir kez %18 HP iyileşir.', flavor: 'Kapağı her gece aynı saatte içeriden iki kez tıklatılıyor.', effects: [{ on: 'turn', hpBelow: 0.35, once: true, do: 'heal', v: 0.18 }] },
+    { id: 'r_errorcube', name: 'Hesap Hatası Küpü', rarity: 'epic', tags: ['tekno', 'kaos'], desc: 'Her saldırının hasarı x0,75 ile x1,55 arasında yuvarlanır.', flavor: 'Yedi yüzü var, sayan herkes altı buluyor.', effects: [{ on: 'attack', do: 'dmgMul', v: 1, dice: [0.75, 1.55] }] },
+    { id: 'r_batcloak', name: 'Yarasa Derisinden Pelerin', rarity: 'epic', tags: ['dark', 'hiz'], desc: 'Kaçınma +%7, kritik ihtimali +%5.', flavor: 'Baş aşağı asılmazsa kırışıyor ve küsüyor.', mods: { dodge: 0.07, crit: 0.05 } },
+    { id: 'r_bell', name: 'Kimsenin Çalmadığı Çan', rarity: 'epic', tags: ['kutsal', 'savunma'], desc: 'Çan kendiliğinden çalar: rakip savaşa Sersemlemiş başlar, ilk hamlesini kaçırır.', flavor: 'Köyde ip yok, zangoç yok, ama her cenazeden bir gün önce ses var.', effects: [{ on: 'start', do: 'status', status: 'stun', v: 1 }] },
 
-    { id: 'r_dragonscale', name: 'Ejderin Rehin Bıraktığı Pul', icon: '🐉', rarity: 'legendary', tags: ['fire', 'savunma', 'vahsi'], desc: 'Aldığı darbe hasarı %11 azalır. Darbe alınca %20 ihtimalle saldırgana Yanma uygular.', flavor: 'Ejder borcunu ödeyince geri alacağını söyledi, tefeci hâlâ bekliyor.', effects: [{ on: 'defend', do: 'dmgMul', v: 0.89, quiet: true }, { on: 'damaged', chance: 0.2, do: 'status', status: 'burn', v: 1 }] },
-    { id: 'r_scythe', name: 'Emekli Ölümün Tırpanı', icon: '⚰️', rarity: 'legendary', tags: ['ruh', 'dark', 'guc'], desc: 'HP’si %35’in altındaki rakibe %48 fazla hasar.', flavor: 'Eski sahibi artık bahçeyle uğraşıyor ve domatesleri hiç ölmüyor.', effects: [{ on: 'attack', foeHpBelow: 0.35, do: 'dmgMul', v: 1.48 }] },
-    { id: 'r_pocketstar', name: 'Cepte Taşınan Yıldız', icon: '⭐', rarity: 'legendary', tags: ['kozmik', 'light'], desc: 'Hasarı %8 artar. Her tur rakibe STR’nin %8’i kadar gerçek hasar yayar.', flavor: 'Gökyüzünde bir boşluk var, astronomlar suçluyu cebinden tanıyor.', effects: [{ on: 'attack', do: 'dmgMul', v: 1.08, quiet: true }, { on: 'turn', do: 'trueDmg', v: 0.08 }] },
-    { id: 'r_seed', name: 'Dünya Ağacının Son Tohumu', icon: '🌱', rarity: 'legendary', tags: ['nature', 'kutsal'], desc: 'Tüm iyileşme %15 artar. Her tur %2 HP iyileşir.', flavor: 'Dikilecek toprağı bin yıldır arıyor ve hepsini biraz tuzlu buluyor.', mods: { healMul: 0.15 }, effects: [{ on: 'turn', do: 'heal', v: 0.02 }] },
-    { id: 'r_hourglass', name: 'Tersine Akan Kum Saati', icon: '⏳', rarity: 'legendary', tags: ['zaman', 'kozmik'], desc: 'Ölünce bir kez kum geri akar ve %25 HP ile döner.', flavor: 'İçinde tam olarak bir ömürlük kum var, kimin ömrü olduğu yazmıyor.', effects: [{ on: 'death', once: true, do: 'revive', v: 0.25 }] },
+    { id: 'r_dragonscale', name: 'Ejderin Rehin Bıraktığı Pul', rarity: 'legendary', tags: ['fire', 'savunma', 'vahsi'], desc: 'Aldığı darbe hasarı %11 azalır. Darbe alınca %20 ihtimalle saldırgana Yanma uygular.', flavor: 'Ejder borcunu ödeyince geri alacağını söyledi, tefeci hâlâ bekliyor.', effects: [{ on: 'defend', do: 'dmgMul', v: 0.89, quiet: true }, { on: 'damaged', chance: 0.2, do: 'status', status: 'burn', v: 1 }] },
+    { id: 'r_scythe', name: 'Emekli Ölümün Tırpanı', rarity: 'legendary', tags: ['ruh', 'dark', 'guc'], desc: 'HP’si %35’in altındaki rakibe %48 fazla hasar.', flavor: 'Eski sahibi artık bahçeyle uğraşıyor ve domatesleri hiç ölmüyor.', effects: [{ on: 'attack', foeHpBelow: 0.35, do: 'dmgMul', v: 1.48 }] },
+    { id: 'r_pocketstar', name: 'Cepte Taşınan Yıldız', rarity: 'legendary', tags: ['kozmik', 'light'], desc: 'Hasarı %8 artar. Her tur rakibe STR’nin %8’i kadar gerçek hasar yayar.', flavor: 'Gökyüzünde bir boşluk var, astronomlar suçluyu cebinden tanıyor.', effects: [{ on: 'attack', do: 'dmgMul', v: 1.08, quiet: true }, { on: 'turn', do: 'trueDmg', v: 0.08 }] },
+    { id: 'r_seed', name: 'Dünya Ağacının Son Tohumu', rarity: 'legendary', tags: ['nature', 'kutsal'], desc: 'Tüm iyileşme %15 artar. Her tur %2 HP iyileşir.', flavor: 'Dikilecek toprağı bin yıldır arıyor ve hepsini biraz tuzlu buluyor.', mods: { healMul: 0.15 }, effects: [{ on: 'turn', do: 'heal', v: 0.02 }] },
+    { id: 'r_hourglass', name: 'Tersine Akan Kum Saati', rarity: 'legendary', tags: ['zaman', 'kozmik'], desc: 'Ölünce bir kez kum geri akar ve %25 HP ile döner.', flavor: 'İçinde tam olarak bir ömürlük kum var, kimin ömrü olduğu yazmıyor.', effects: [{ on: 'death', once: true, do: 'revive', v: 0.25 }] },
 
-    { id: 'r_eraser', name: 'Kaderin Silgisi', icon: '✏️', rarity: 'mythic', tags: ['kaos', 'zaman', 'kozmik'], desc: 'Rakibin yeteneğini ilk 4 tur siler. %13 ihtimalle gelen darbe hiç yaşanmamış olur.', flavor: 'Kullanıldığı günlerden geriye takvimde küçük, pembe kırıntılar kalıyor.', effects: [{ on: 'start', do: 'seal', v: 4 }, { on: 'defend', chance: 0.13, do: 'dmgMul', v: 0 }] },
-    { id: 'r_namelesssword', name: 'Adı Söylenmeyen Kılıç', icon: '⚔️', rarity: 'mythic', tags: ['guc', 'kritik', 'dark'], desc: 'DEF’in %20’sini yok sayar. Kritik ihtimali +%10, kritik hasarı +%30.', flavor: 'Adını öğrenen son demirci, cümlesini bitiremeden sustu.', mods: { pen: 0.2, crit: 0.1, critMul: 0.3 } },
-    { id: 'r_offbutton', name: 'Evrenin Kapatma Düğmesi', icon: '🔴', rarity: 'mythic', tags: ['tekno', 'kozmik'], desc: '5. turda bir kez hedefin maksimum HP’sinin %18’i kadar gerçek hasar verir. Hasarı %6 artar.', flavor: 'Altında küçük harflerle “lütfen basmayınız, denendi” yazıyor.', effects: [{ on: 'turn', fromRound: 5, once: true, do: 'percentDmg', v: 0.18 }, { on: 'attack', do: 'dmgMul', v: 1.06, quiet: true }] }
+    { id: 'r_eraser', name: 'Kaderin Silgisi', rarity: 'mythic', tags: ['kaos', 'zaman', 'kozmik'], desc: 'Rakibin yeteneğini ilk 4 tur siler. %13 ihtimalle gelen darbe hiç yaşanmamış olur.', flavor: 'Kullanıldığı günlerden geriye takvimde küçük, pembe kırıntılar kalıyor.', effects: [{ on: 'start', do: 'seal', v: 4 }, { on: 'defend', chance: 0.13, do: 'dmgMul', v: 0 }] },
+    { id: 'r_namelesssword', name: 'Adı Söylenmeyen Kılıç', rarity: 'mythic', tags: ['guc', 'kritik', 'dark'], desc: 'DEF’in %20’sini yok sayar. Kritik ihtimali +%10, kritik hasarı +%30.', flavor: 'Adını öğrenen son demirci, cümlesini bitiremeden sustu.', mods: { pen: 0.2, crit: 0.1, critMul: 0.3 } },
+    { id: 'r_offbutton', name: 'Evrenin Kapatma Düğmesi', rarity: 'mythic', tags: ['tekno', 'kozmik'], desc: '5. turda bir kez hedefin maksimum HP’sinin %18’i kadar gerçek hasar verir. Hasarı %6 artar.', flavor: 'Altında küçük harflerle “lütfen basmayınız, denendi” yazıyor.', effects: [{ on: 'turn', fromRound: 5, once: true, do: 'percentDmg', v: 0.18 }, { on: 'attack', do: 'dmgMul', v: 1.06, quiet: true }] }
   ],
 
   /* Etiketlerin ekranda görünen adları (elementler kendi adını kullanır). */
@@ -452,30 +452,30 @@ window.ProjectIdle.data = {
    * minSources 1 olsaydı karakterlerin %94'ünde sinerji uyanırdı; 2 ile bu oran yaklaşık %30. */
   synergyRules: { strongLike: 2, minSources: 2, max: 2 },
   synergies: [
-    { id: 's_frozenvein', name: 'Damarda Duran An', icon: '⏱️', requires: ['zaman', 'kan'], desc: 'HP %40’ın altına indiğinde bir kez kan geriye akar: %14 HP iyileşir, SPD %20 artar.', effects: [{ on: 'turn', hpBelow: 0.4, once: true, do: 'heal', v: 0.14 }, { on: 'turn', hpBelow: 0.4, once: true, do: 'buff', stat: 'spd', v: 0.2 }] },
-    { id: 's_machineprayer', name: 'Makinedeki Dua', icon: '🤖', requires: ['tekno', 'kutsal'], desc: 'Her 4 turda bir olumsuz durumları siler ve %8 Kalkan kazanır.', effects: [{ on: 'turn', every: 4, do: 'cleanse' }, { on: 'turn', every: 4, do: 'shield', v: 0.08 }] },
-    { id: 's_madfortress', name: 'Çıldıran Kale', icon: '🏯', requires: ['kaos', 'savunma'], desc: 'Darbe alınca %22 ihtimalle hasarın %60’ını geri yansıtır.', effects: [{ on: 'damaged', chance: 0.22, do: 'reflect', v: 0.6 }] },
-    { id: 's_emberghost', name: 'Köz Hayaleti', icon: '👻', requires: ['fire', 'ruh'], desc: 'Vuruşlar %28 ihtimalle güçlü Yanma (x1,5) uygular.', effects: [{ on: 'hit', chance: 0.28, do: 'status', status: 'burn', v: 1.5 }] },
-    { id: 's_viper', name: 'Engerek Refleksi', icon: '🐍', requires: ['zehir', 'hiz'], desc: 'Kaçınma +%3. Vuruşlar %35 ihtimalle 1 birikim Zehir bulaştırır.', mods: { dodge: 0.03 }, effects: [{ on: 'hit', chance: 0.35, do: 'status', status: 'poison', v: 1 }] },
-    { id: 's_steam', name: 'Buhar Patlaması', icon: '♨️', requires: ['water', 'fire'], desc: 'Her 4 turda bir STR’nin %70’i kadar gerçek hasar patlatır.', effects: [{ on: 'turn', every: 4, do: 'trueDmg', v: 0.7 }] },
-    { id: 's_twilight', name: 'Alacakaranlık Dengesi', icon: '🌓', requires: ['light', 'dark'], desc: 'Her 2. turda hasarı %22 artar.', effects: [{ on: 'attack', every: 2, do: 'dmgMul', v: 1.22 }] },
-    { id: 's_gearbeast', name: 'Dişli Canavar', icon: '🦖', requires: ['tekno', 'vahsi'], desc: 'DEF’in %10’unu yok sayar. Vuruşlar %22 ihtimalle Kanama açar.', mods: { pen: 0.1 }, effects: [{ on: 'hit', chance: 0.22, do: 'status', status: 'bleed', v: 1 }] },
-    { id: 's_foreseen', name: 'Önceden Görülmüş Darbe', icon: '👁️', requires: ['zaman', 'kritik'], desc: 'Kritik ihtimali +%9, kritik hasarı +%20.', mods: { crit: 0.09, critMul: 0.2 } },
-    { id: 's_votive', name: 'Adak Kanı', icon: '🍷', requires: ['kutsal', 'kan'], desc: '%8 can çalma, tüm iyileşme %20 artar.', mods: { lifesteal: 0.08, healMul: 0.2 } },
-    { id: 's_starplague', name: 'Yıldız Vebası', icon: '🌠', requires: ['kozmik', 'zehir'], desc: 'Her 2 turda bir hedefin maksimum HP’sinin %2’si kadar gerçek hasar verir.', effects: [{ on: 'turn', every: 2, do: 'percentDmg', v: 0.02 }] },
-    { id: 's_runecircuit', name: 'Rün Devresi', icon: '🔌', requires: ['tekno', 'buyu'], desc: 'Savaşa %8 Kalkan ile başlar. İlk 4 tur hasarı %12 artar.', effects: [{ on: 'start', do: 'shield', v: 0.08 }, { on: 'attack', untilRound: 4, do: 'dmgMul', v: 1.12 }] },
-    { id: 's_rustgarden', name: 'Paslı Bahçe', icon: '🌵', requires: ['nature', 'tekno'], desc: 'Her tur %1 HP iyileşir. Aldığı her darbe DEF’i %3 artırır.', effects: [{ on: 'turn', do: 'heal', v: 0.01 }, { on: 'damaged', do: 'buff', stat: 'def', v: 0.03 }] },
-    { id: 's_ghostgiant', name: 'Devin Hayaleti', icon: '🗿', requires: ['ruh', 'guc'], desc: 'Ölümcül darbede bir kez 1 HP ile ayakta kalır ve STR %25 artar.', effects: [{ on: 'death', once: true, do: 'survive' }, { on: 'death', once: true, do: 'buff', stat: 'str', v: 0.25 }] },
-    { id: 's_cauldron', name: 'Cadı Kazanı', icon: '⚗️', requires: ['zehir', 'buyu'], desc: 'Rakip savaşa 1 birikim Zehir ile başlar. Her 3 turda bir 2 birikim daha eklenir.', effects: [{ on: 'start', do: 'status', status: 'poison', v: 1 }, { on: 'turn', every: 3, do: 'status', status: 'poison', v: 2 }] },
-    { id: 's_stainedhalo', name: 'Lekeli Hale', icon: '😇', requires: ['dark', 'kutsal'], desc: 'Rakip savaşa %8 STR ve %8 DEF kaybıyla başlar.', effects: [{ on: 'start', do: 'debuff', stat: 'str', v: 0.08 }, { on: 'start', do: 'debuff', stat: 'def', v: 0.08 }] },
-    { id: 's_butterfly', name: 'Kelebek Etkisi', icon: '🦋', requires: ['kaos', 'zaman'], desc: 'Her saldırıda %18 ihtimalle %60 fazla hasar.', effects: [{ on: 'attack', chance: 0.18, do: 'dmgMul', v: 1.6 }] },
-    { id: 's_deeppressure', name: 'Derin Basınç', icon: '🌊', requires: ['water', 'guc'], desc: 'Vuruşlar %20 ihtimalle Ayaz, %15 ihtimalle Zırh Kırma uygular.', effects: [{ on: 'hit', chance: 0.2, do: 'status', status: 'chill', v: 1 }, { on: 'hit', chance: 0.15, do: 'status', status: 'armorBreak', v: 1 }] },
-    { id: 's_nightrite', name: 'Gece Ayini', icon: '🕯️', requires: ['kan', 'ruh', 'dark'], desc: 'Her tur rakipten %3 STR çalar. %4 can çalma.', mods: { lifesteal: 0.04 }, effects: [{ on: 'turn', do: 'steal', stat: 'str', v: 0.03 }] },
-    { id: 's_walkingwall', name: 'Yürüyen Sur', icon: '🧱', requires: ['guc', 'savunma', 'kutsal'], desc: 'Savaşa DEF +%10 ile başlar. Aldığı darbe hasarı %8 azalır.', effects: [{ on: 'start', do: 'buff', stat: 'def', v: 0.1 }, { on: 'defend', do: 'dmgMul', v: 0.92, quiet: true }] },
-    { id: 's_accident', name: 'Kaza Süsü', icon: '🃏', requires: ['hiz', 'kritik', 'kaos'], desc: 'Kaçınma +%3. Her saldırıda %10 ihtimalle iki kat hasar.', mods: { dodge: 0.03 }, effects: [{ on: 'attack', chance: 0.1, do: 'dmgMul', v: 2 }] },
-    { id: 's_fourthwall', name: 'Dördüncü Duvar', icon: '🎬', requires: ['kozmik', 'zaman', 'buyu'], desc: '%8 ihtimalle gelen darbe senaryodan çıkarılır. Her 5 turda bir %80 güçte fazladan saldırır.', effects: [{ on: 'defend', chance: 0.08, do: 'dmgMul', v: 0 }, { on: 'turn', every: 5, do: 'strike', v: 0.8 }] },
-    { id: 's_threeseasons', name: 'Aynı Günde Üç Mevsim', icon: '🍂', requires: ['fire', 'nature', 'water'], desc: 'Her 2 turda bir rakibe üstün gelen elemente dönüşür. Hasarı %4 artar.', effects: [{ on: 'turn', every: 2, do: 'shiftElement' }, { on: 'attack', do: 'dmgMul', v: 1.04, quiet: true }] },
-    { id: 's_redpack', name: 'Kızıl Sürü', icon: '🐺', requires: ['vahsi', 'kan', 'guc'], desc: 'Her vuruş STR’yi %2 artırır. HP’si %50’nin altındaki rakibe %12 fazla hasar.', effects: [{ on: 'hit', do: 'buff', stat: 'str', v: 0.02 }, { on: 'attack', foeHpBelow: 0.5, do: 'dmgMul', v: 1.12 }] }
+    { id: 's_frozenvein', name: 'Damarda Duran An', requires: ['zaman', 'kan'], desc: 'HP %40’ın altına indiğinde bir kez kan geriye akar: %14 HP iyileşir, SPD %20 artar.', effects: [{ on: 'turn', hpBelow: 0.4, once: true, do: 'heal', v: 0.14 }, { on: 'turn', hpBelow: 0.4, once: true, do: 'buff', stat: 'spd', v: 0.2 }] },
+    { id: 's_machineprayer', name: 'Makinedeki Dua', requires: ['tekno', 'kutsal'], desc: 'Her 4 turda bir olumsuz durumları siler ve %8 Kalkan kazanır.', effects: [{ on: 'turn', every: 4, do: 'cleanse' }, { on: 'turn', every: 4, do: 'shield', v: 0.08 }] },
+    { id: 's_madfortress', name: 'Çıldıran Kale', requires: ['kaos', 'savunma'], desc: 'Darbe alınca %22 ihtimalle hasarın %60’ını geri yansıtır.', effects: [{ on: 'damaged', chance: 0.22, do: 'reflect', v: 0.6 }] },
+    { id: 's_emberghost', name: 'Köz Hayaleti', requires: ['fire', 'ruh'], desc: 'Vuruşlar %28 ihtimalle güçlü Yanma (x1,5) uygular.', effects: [{ on: 'hit', chance: 0.28, do: 'status', status: 'burn', v: 1.5 }] },
+    { id: 's_viper', name: 'Engerek Refleksi', requires: ['zehir', 'hiz'], desc: 'Kaçınma +%3. Vuruşlar %35 ihtimalle 1 birikim Zehir bulaştırır.', mods: { dodge: 0.03 }, effects: [{ on: 'hit', chance: 0.35, do: 'status', status: 'poison', v: 1 }] },
+    { id: 's_steam', name: 'Buhar Patlaması', requires: ['water', 'fire'], desc: 'Her 4 turda bir STR’nin %70’i kadar gerçek hasar patlatır.', effects: [{ on: 'turn', every: 4, do: 'trueDmg', v: 0.7 }] },
+    { id: 's_twilight', name: 'Alacakaranlık Dengesi', requires: ['light', 'dark'], desc: 'Her 2. turda hasarı %22 artar.', effects: [{ on: 'attack', every: 2, do: 'dmgMul', v: 1.22 }] },
+    { id: 's_gearbeast', name: 'Dişli Canavar', requires: ['tekno', 'vahsi'], desc: 'DEF’in %10’unu yok sayar. Vuruşlar %22 ihtimalle Kanama açar.', mods: { pen: 0.1 }, effects: [{ on: 'hit', chance: 0.22, do: 'status', status: 'bleed', v: 1 }] },
+    { id: 's_foreseen', name: 'Önceden Görülmüş Darbe', requires: ['zaman', 'kritik'], desc: 'Kritik ihtimali +%9, kritik hasarı +%20.', mods: { crit: 0.09, critMul: 0.2 } },
+    { id: 's_votive', name: 'Adak Kanı', requires: ['kutsal', 'kan'], desc: '%8 can çalma, tüm iyileşme %20 artar.', mods: { lifesteal: 0.08, healMul: 0.2 } },
+    { id: 's_starplague', name: 'Yıldız Vebası', requires: ['kozmik', 'zehir'], desc: 'Her 2 turda bir hedefin maksimum HP’sinin %2’si kadar gerçek hasar verir.', effects: [{ on: 'turn', every: 2, do: 'percentDmg', v: 0.02 }] },
+    { id: 's_runecircuit', name: 'Rün Devresi', requires: ['tekno', 'buyu'], desc: 'Savaşa %8 Kalkan ile başlar. İlk 4 tur hasarı %12 artar.', effects: [{ on: 'start', do: 'shield', v: 0.08 }, { on: 'attack', untilRound: 4, do: 'dmgMul', v: 1.12 }] },
+    { id: 's_rustgarden', name: 'Paslı Bahçe', requires: ['nature', 'tekno'], desc: 'Her tur %1 HP iyileşir. Aldığı her darbe DEF’i %3 artırır.', effects: [{ on: 'turn', do: 'heal', v: 0.01 }, { on: 'damaged', do: 'buff', stat: 'def', v: 0.03 }] },
+    { id: 's_ghostgiant', name: 'Devin Hayaleti', requires: ['ruh', 'guc'], desc: 'Ölümcül darbede bir kez 1 HP ile ayakta kalır ve STR %25 artar.', effects: [{ on: 'death', once: true, do: 'survive' }, { on: 'death', once: true, do: 'buff', stat: 'str', v: 0.25 }] },
+    { id: 's_cauldron', name: 'Cadı Kazanı', requires: ['zehir', 'buyu'], desc: 'Rakip savaşa 1 birikim Zehir ile başlar. Her 3 turda bir 2 birikim daha eklenir.', effects: [{ on: 'start', do: 'status', status: 'poison', v: 1 }, { on: 'turn', every: 3, do: 'status', status: 'poison', v: 2 }] },
+    { id: 's_stainedhalo', name: 'Lekeli Hale', requires: ['dark', 'kutsal'], desc: 'Rakip savaşa %8 STR ve %8 DEF kaybıyla başlar.', effects: [{ on: 'start', do: 'debuff', stat: 'str', v: 0.08 }, { on: 'start', do: 'debuff', stat: 'def', v: 0.08 }] },
+    { id: 's_butterfly', name: 'Kelebek Etkisi', requires: ['kaos', 'zaman'], desc: 'Her saldırıda %18 ihtimalle %60 fazla hasar.', effects: [{ on: 'attack', chance: 0.18, do: 'dmgMul', v: 1.6 }] },
+    { id: 's_deeppressure', name: 'Derin Basınç', requires: ['water', 'guc'], desc: 'Vuruşlar %20 ihtimalle Ayaz, %15 ihtimalle Zırh Kırma uygular.', effects: [{ on: 'hit', chance: 0.2, do: 'status', status: 'chill', v: 1 }, { on: 'hit', chance: 0.15, do: 'status', status: 'armorBreak', v: 1 }] },
+    { id: 's_nightrite', name: 'Gece Ayini', requires: ['kan', 'ruh', 'dark'], desc: 'Her tur rakipten %3 STR çalar. %4 can çalma.', mods: { lifesteal: 0.04 }, effects: [{ on: 'turn', do: 'steal', stat: 'str', v: 0.03 }] },
+    { id: 's_walkingwall', name: 'Yürüyen Sur', requires: ['guc', 'savunma', 'kutsal'], desc: 'Savaşa DEF +%10 ile başlar. Aldığı darbe hasarı %8 azalır.', effects: [{ on: 'start', do: 'buff', stat: 'def', v: 0.1 }, { on: 'defend', do: 'dmgMul', v: 0.92, quiet: true }] },
+    { id: 's_accident', name: 'Kaza Süsü', requires: ['hiz', 'kritik', 'kaos'], desc: 'Kaçınma +%3. Her saldırıda %10 ihtimalle iki kat hasar.', mods: { dodge: 0.03 }, effects: [{ on: 'attack', chance: 0.1, do: 'dmgMul', v: 2 }] },
+    { id: 's_fourthwall', name: 'Dördüncü Duvar', requires: ['kozmik', 'zaman', 'buyu'], desc: '%8 ihtimalle gelen darbe senaryodan çıkarılır. Her 5 turda bir %80 güçte fazladan saldırır.', effects: [{ on: 'defend', chance: 0.08, do: 'dmgMul', v: 0 }, { on: 'turn', every: 5, do: 'strike', v: 0.8 }] },
+    { id: 's_threeseasons', name: 'Aynı Günde Üç Mevsim', requires: ['fire', 'nature', 'water'], desc: 'Her 2 turda bir rakibe üstün gelen elemente dönüşür. Hasarı %4 artar.', effects: [{ on: 'turn', every: 2, do: 'shiftElement' }, { on: 'attack', do: 'dmgMul', v: 1.04, quiet: true }] },
+    { id: 's_redpack', name: 'Kızıl Sürü', requires: ['vahsi', 'kan', 'guc'], desc: 'Her vuruş STR’yi %2 artırır. HP’si %50’nin altındaki rakibe %12 fazla hasar.', effects: [{ on: 'hit', do: 'buff', stat: 'str', v: 0.02 }, { on: 'attack', foeHpBelow: 0.5, do: 'dmgMul', v: 1.12 }] }
   ],
 
   /* ------------------------------------------------------------------ MOD DENGESİ */
@@ -503,13 +503,13 @@ window.ProjectIdle.data = {
   /* ------------------------------------------------------------------ EVRİM AĞACI
    * Seviye bedeli = cost * costGrowth^mevcutSeviye (Evrim Özü). value: seviye başına etki. max: Infinity = sınırsız. */
   evolution: [
-    { id: 'adaptation', name: 'Hızlı Adaptasyon', icon: '🧬', max: 10, value: 0.2, cost: 12, costGrowth: 1.6, desc: 'Düşmanlardan emilen stat miktarı seviye başına +%20.' },
-    { id: 'foundation', name: 'Kadim Temel', icon: '🏛️', max: 10, value: 0.15, cost: 10, costGrowth: 1.55, desc: 'Her yeni tura seviye başına +%15 başlangıç statı ile girersin.' },
-    { id: 'slot', name: 'Yetenek Yuvası', icon: '💠', max: 2, value: 1, cost: 80, costGrowth: 5, desc: 'Boss’lardan aynı anda emilebilecek yetenek sayısı +1.' },
-    { id: 'dual', name: 'Çifte Uyum', icon: '♊', max: 5, value: 0.15, cost: 30, costGrowth: 1.9, desc: 'Seviye başına +%15 ihtimalle düşmanın ikinci baskın statından da yarım güçte büyürsün.' },
-    { id: 'element', name: 'Element Ustalığı', icon: '🌈', max: 1, value: 1, cost: 60, costGrowth: 1, desc: 'Kendi elementini istediğin an değiştirebilirsin.' },
-    { id: 'haste', name: 'Zaman İvmesi', icon: '⏩', max: 5, value: 0.15, cost: 15, costGrowth: 1.7, desc: 'Otomatik savaşlar arasındaki bekleme seviye başına %15 kısalır. Çevrimdışıyken de aynı oranda daha sık savaşılır.' },
-    { id: 'echo', name: 'Sonsuz Yankı', icon: '♾️', max: Infinity, value: 0.06, cost: 100, costGrowth: 1.35, desc: 'Üst sınırı yoktur. Seviye başına tüm başlangıç statları +%6, düşmandan emilen stat +%6.' }
+    { id: 'adaptation', name: 'Hızlı Adaptasyon', max: 10, value: 0.2, cost: 12, costGrowth: 1.6, desc: 'Düşmanlardan emilen stat miktarı seviye başına +%20.' },
+    { id: 'foundation', name: 'Kadim Temel', max: 10, value: 0.15, cost: 10, costGrowth: 1.55, desc: 'Her yeni tura seviye başına +%15 başlangıç statı ile girersin.' },
+    { id: 'slot', name: 'Yetenek Yuvası', max: 2, value: 1, cost: 80, costGrowth: 5, desc: 'Boss’lardan aynı anda emilebilecek yetenek sayısı +1.' },
+    { id: 'dual', name: 'Çifte Uyum', max: 5, value: 0.15, cost: 30, costGrowth: 1.9, desc: 'Seviye başına +%15 ihtimalle düşmanın ikinci baskın statından da yarım güçte büyürsün.' },
+    { id: 'element', name: 'Element Ustalığı', max: 1, value: 1, cost: 60, costGrowth: 1, desc: 'Kendi elementini istediğin an değiştirebilirsin.' },
+    { id: 'haste', name: 'Zaman İvmesi', max: 5, value: 0.15, cost: 15, costGrowth: 1.7, desc: 'Otomatik savaşlar arasındaki bekleme seviye başına %15 kısalır. Çevrimdışıyken de aynı oranda daha sık savaşılır.' },
+    { id: 'echo', name: 'Sonsuz Yankı', max: Infinity, value: 0.06, cost: 100, costGrowth: 1.35, desc: 'Üst sınırı yoktur. Seviye başına tüm başlangıç statları +%6, düşmandan emilen stat +%6.' }
   ],
 
   /* ------------------------------------------------------------------ İSİM HECELERİ */

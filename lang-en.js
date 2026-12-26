@@ -1,4 +1,4 @@
-/* lang-en.js — v1.5b
+/* lang-en.js — v2.0
  * Dil katmanı: çeviri motoru (PI.i18n), arayüz ve savaş metinleri (iki dil yan yana) ve data.js'in İngilizcesi.
  * data.js Türkçe kalır ve değişmez; İngilizce karşılıklar burada aynı kimliklerle durur.
  *
@@ -388,7 +388,8 @@ window.ProjectIdle.langEn = {
 (function (PI) {
   'use strict';
   /* Arayüz ve savaş metinleri: anahtar → [Türkçe, İngilizce].
-   * {ad:in} gibi yer tutucular hâl eki alır; HTML içerenlerde değerleri çağıran taraf kaçışlar. */
+   * {ad:in} gibi yer tutucular hâl eki alır; HTML içerenlerde değerleri çağıran taraf kaçışlar.
+   * {ico:ad} satır içi SVG simgedir (sigils.js); yalnızca HTML olarak yazılan metinlerde kullanılır. */
   const TEXTS = {
     /* ÜST BAR VE SEKMELER */
     'nav.modes': ['Oyun modları', 'Game modes'],
@@ -398,6 +399,7 @@ window.ProjectIdle.langEn = {
     'speed.instant': ['Anında', 'Instant'],
     'lang.label': ['Dil', 'Language'],
     'btn.export': ['Dışa Aktar', 'Export'],
+    'sound.label': ['Ses', 'Sound'],
     'btn.import': ['İçe Aktar', 'Import'],
 
     /* ÇARK VE KATMANLAR */
@@ -424,18 +426,20 @@ window.ProjectIdle.langEn = {
 
     /* KARAKTER KARTI */
     'card.title': ['Karakter kartı', 'Character card'],
-    'card.empty': ['Karakter kartı burada belirecek.', 'Your character card will appear here.'],
+    'card.file': ['DOSYA', 'FILE'],
+    'card.pending': ['Kimliği belirsiz', 'Identity unknown'],
+    'card.empty': ['Çark döndükçe bu sicil dosyası dolacak.', 'Each spin of the wheel fills in this file.'],
     'card.save': ['Kadroya Kaydet', 'Save to Roster'],
-    'card.saved': ['Kadroda ✓', 'In Roster ✓'],
+    'card.saved': ['Kadroda', 'In Roster'],
     'card.power': ['Güç x{n}', 'Power x{n}'],
-    'card.synergy': ['✨ Uyanmış Sinerji', '✨ Awakened Synergy'],
+    'card.synergy': ['Uyanmış Sinerji', 'Awakened Synergy'],
     'card.backstory': ['Hikâyesi', 'Backstory'],
-    'card.record': ['G {w} / M {l} · 🏆 {goat} · Endless {endless}', 'W {w} / L {l} · 🏆 {goat} · Endless {endless}'],
+    'card.record': ['G {w} / M {l} · {ico:trophy} {goat} · Endless {endless}', 'W {w} / L {l} · {ico:trophy} {goat} · Endless {endless}'],
     'card.copy': ['Kodu Kopyala', 'Copy Code'],
     'card.reroll': ['Lore’u Yenile', 'Reroll Lore'],
     'card.edit': ['Lore’u Düzenle', 'Edit Lore'],
     'card.formatLabel': ['Yeni hikâyenin belge formatı', 'Document format of the new story'],
-    'card.random': ['🎲 Rastgele', '🎲 Random'],
+    'card.random': ['Rastgele format', 'Random format'],
     'chaos.second': ['İkinci yetenek: {ad}', 'Second talent: {ad}'],
     'kind.talent': ['Yetenek', 'Talent'],
     'kind.lineage': ['Soy Gücü', 'Lineage Power'],
@@ -453,11 +457,11 @@ window.ProjectIdle.langEn = {
     'doc.file': ['DOSYA NO', 'FILE NO'],
     'doc.subject': ['KONU', 'SUBJECT'],
     'doc.secrecy': ['GİZLİLİK', 'CLEARANCE'],
-    'rel.title': ['🕸️ Evren Bağlantıları', '🕸️ Universe Ties'],
+    'rel.title': ['Evren Bağlantıları', 'Universe Ties'],
     'rel.gone': ['Artık kadroda değil', 'No longer in the roster'],
     'rel.goneToast': ['Bu karakter artık kadroda değil.', 'That character is no longer in the roster.'],
     'modal.close': ['Kapat', 'Close'],
-    'modal.back': ['← Geri', '← Back'],
+    'modal.back': ['{ico:back} Geri', '{ico:back} Back'],
 
     /* LORE EDİTÖRÜ */
     'edit.name': ['İsim', 'Name'],
@@ -520,7 +524,7 @@ window.ProjectIdle.langEn = {
     'tour.guest': ['konuk', 'guest'],
     'tour.champion': ['Şampiyon', 'Champion'],
     'tour.history': ['Turnuva Geçmişi', 'Tournament History'],
-    'tour.entry': ['🏆 <b>{ad}</b> finalde <b>{hedef}</b> karşısında kazandı <small>{n} kişilik · {date}</small>', '🏆 <b>{ad}</b> beat <b>{hedef}</b> in the final <small>{n} fighters · {date}</small>'],
+    'tour.entry': ['{ico:trophy} <b>{ad}</b> finalde <b>{hedef}</b> karşısında kazandı <small>{n} kişilik · {date}</small>', '{ico:trophy} <b>{ad}</b> beat <b>{hedef}</b> in the final <small>{n} fighters · {date}</small>'],
     'tour.none': ['Henüz tamamlanan turnuva yok.', 'No tournaments finished yet.'],
     'round.1': ['Final', 'Final'],
     'round.2': ['Yarı Final', 'Semifinals'],
@@ -528,8 +532,8 @@ window.ProjectIdle.langEn = {
     'round.8': ['Son 16', 'Round of 16'],
 
     /* ARENA */
-    'arena.log': ['Savaş logu', 'Battle log'],
-    'arena.empty': ['Savaş logu burada akacak.', 'The battle log will play out here.'],
+    'arena.log': ['Müsabaka Tutanağı', 'Match Record'],
+    'arena.empty': ['Tutanak, ilk darbeyle birlikte tutulmaya başlar.', 'The record opens with the first blow.'],
     'arena.adapting': ['Uyum sağlayan', 'The one who adapts'],
     'arena.card': ['Lore Kartı', 'Lore Card'],
 
@@ -539,7 +543,7 @@ window.ProjectIdle.langEn = {
     'endless.fighter': ['Savaşçı', 'Fighter'],
     'endless.top': ['En İyi Koşular', 'Best Runs'],
     'endless.idle': ['Kadrodan bir savaşçı seç ve başlat.', 'Pick a fighter from your roster and start.'],
-    'endless.over': ['💀 <b>{ad}</b> Stage <b>{n}</b> üzerinde düştü. Rekoru: <b>{best}</b>', '💀 <b>{ad}</b> fell on Stage <b>{n}</b>. Record: <b>{best}</b>'],
+    'endless.over': ['{ico:death} <b>{ad}</b> Stage <b>{n}</b> üzerinde düştü. Rekoru: <b>{best}</b>', '{ico:death} <b>{ad}</b> fell on Stage <b>{n}</b>. Record: <b>{best}</b>'],
     'endless.now': ['Stage <b>{n}</b> · {ad} HP <b>{hp}</b> · Rakip gücü <b>x{power}</b>', 'Stage <b>{n}</b> · {ad} HP <b>{hp}</b> · Enemy power <b>x{power}</b>'],
     'endless.by': ['düşüren', 'felled by'],
     'endless.none': ['Henüz kayıtlı koşu yok.', 'No runs recorded yet.'],
@@ -562,11 +566,11 @@ window.ProjectIdle.langEn = {
     'adv.relic': ['Kuşanılan Boss yadigârı', 'Equipped Boss relic'],
     'adv.noRelic': ['Henüz yok. Yendiğin son Boss’unki kuşanılır.', 'None yet. You equip the relic of the last Boss you beat.'],
     'adv.element': ['Elementin (sıradaki savaşta geçerli olur)', 'Your element (applies from the next battle)'],
-    'adv.elementLocked': ['Element: ⚪ Nötr. Element Ustalığı evrimi seçimi açar.', 'Element: ⚪ Neutral. The Element Mastery evolution unlocks the choice.'],
+    'adv.elementLocked': ['Element: Nötr. Element Ustalığı evrimi seçimi açar.', 'Element: Neutral. The Element Mastery evolution unlocks the choice.'],
     'adv.log': ['Yolculuk Günlüğü', 'Journey Log'],
     'adv.logEmpty': ['Yolculuk henüz başlamadı.', 'The journey has not begun yet.'],
-    'adv.killed': ['☠️ Stage {n} üzerinde <b>{ad}</b> seni öldürdü. Rebirth!', '☠️ <b>{ad}</b> killed you on Stage {n}. Rebirth!'],
-    'adv.manual': ['🔄 Stage {n} üzerinde turu kendin bitirdin. Erken Rebirth!', '🔄 You ended the run yourself on Stage {n}. Early Rebirth!'],
+    'adv.killed': ['{ico:death} Stage {n} üzerinde <b>{ad}</b> seni öldürdü. Rebirth!', '{ico:death} <b>{ad}</b> killed you on Stage {n}. Rebirth!'],
+    'adv.manual': ['{ico:rebirth} Stage {n} üzerinde turu kendin bitirdin. Erken Rebirth!', '{ico:rebirth} You ended the run yourself on Stage {n}. Early Rebirth!'],
     'adv.essence': ['+{n} Öz', '+{n} Essence'],
     'adv.won': ['<b>{ad}</b> yenildi. Baskın stat {stat}, {why}', '<b>{ad}</b> defeated. Dominant stat {stat}, {why}'],
     'adv.dual': ['(Çifte Uyum: {stat})', '(Dual Adaptation: {stat})'],
@@ -587,13 +591,15 @@ window.ProjectIdle.langEn = {
     'rules.death': ['Ölünce tur sıfırlanır. Ulaştığın Stage, Adaptasyon Çarpanı’nı büyütür ve Evrim Özü verir.', 'Death resets the run. The Stage you reached raises your Adaptation Multiplier and grants Evolution Essence.'],
     'rules.early': ['<b>Erken Rebirth</b>, ölmeyi beklemeden aynı ödülle turu bitirir. Stage 2’den itibaren açıktır.', '<b>Early Rebirth</b> ends the run for the same reward without waiting to die. Available from Stage 2.'],
     'evo.title': ['Evrim Ağacı', 'Evolution Tree'],
-    'evo.essence': ['🔮 {n} Evrim Özü', '🔮 {n} Evolution Essence'],
+    'evo.essence': ['{ico:essence} {n} Evrim Özü', '{ico:essence} {n} Evolution Essence'],
     'evo.level': ['Sv. {n} · ∞', 'Lv. {n} · ∞'],
     'evo.max': ['En üst seviye', 'Max level'],
-    'evo.buy': ['Geliştir · 🔮 {n}', 'Upgrade · 🔮 {n}'],
+    'evo.buy': ['Geliştir · {ico:essence} {n}', 'Upgrade · {ico:essence} {n}'],
     'evo.bought': ['{ad} artık seviye {n}.', '{ad} is now level {n}.'],
     'autopsy.title': ['Ölüm Otopsisi', 'Death Autopsy'],
     'autopsy.none': ['Henüz ölmedin. İlk ölümünde nedenini burada okuyacaksın.', 'You have not died yet. When you do, you will read why right here.'],
+    'autopsy.stamp': ['ÖLDÜ', 'DECEASED'],
+    'autopsy.case': ['VAKA', 'CASE'],
     'autopsy.cause': ['Ölüm nedeni', 'Cause of death'],
     'autopsy.weakness': ['Zayıflığı', 'Its weakness'],
     'autopsy.stage': ['Ulaşılan Stage', 'Stage reached'],
@@ -624,13 +630,13 @@ window.ProjectIdle.langEn = {
     'toast.copyDenied': ['Tarayıcı kopyalamaya izin vermedi.', 'The browser did not allow copying.'],
     'toast.rerolled': ['{ad} için yeni bir geçmiş yazıldı: {format}.', 'A new past was written for {ad}: {format}.'],
     'toast.loreSaved': ['Lore kaydedildi.', 'Lore saved.'],
-    'toast.synergy': ['✨ Gizli sinerji uyandı: {ad}!', '✨ Hidden synergy awakened: {ad}!'],
+    'toast.synergy': ['Gizli sinerji uyandı: {ad}!', 'Hidden synergy awakened: {ad}!'],
     'toast.joined': ['{ad} kadroya katıldı.', '{ad} joined the roster.'],
     'toast.oldBrowser': ['Tarayıcın “PI2:” kodlarını açamıyor. Güncel bir tarayıcı dene.', 'Your browser cannot open “PI2:” codes. Try an up-to-date browser.'],
     'toast.badCode': ['Kod geçersiz ya da eksik. “PI2:” ya da “PI1:” ile başlayan kodun tamamını yapıştır.', 'The code is invalid or incomplete. Paste the whole code, starting with “PI2:” or “PI1:”.'],
     'toast.selfDuel': ['Bir karakter kendisiyle dövüşemez. İki farklı savaşçı seç.', 'A character cannot fight itself. Pick two different fighters.'],
     'toast.tooMany': ['En fazla {max} karakter seçebilirsin, şu an {n} seçili.', 'You can select up to {max} characters; {n} are selected now.'],
-    'toast.champion': ['🏆 {ad} şampiyon oldu!', '🏆 {ad} is the champion!'],
+    'toast.champion': ['{ad} şampiyon oldu!', '{ad} is the champion!'],
     'toast.early': ['Erken Rebirth! +{n} Öz, Adaptasyon Çarpanı artık x{mult}', 'Early Rebirth! +{n} Essence, Adaptation Multiplier is now x{mult}'],
     'toast.rebirth': ['Rebirth! Adaptasyon Çarpanı artık x{mult}', 'Rebirth! Adaptation Multiplier is now x{mult}'],
     'ask.import': ['Yedekte {n} karakter var{lost}.\nŞu anki kadro ve ilerleme bunun üzerine yazılacak. Devam edilsin mi?', 'Characters in the backup: {n}{lost}.\nIt will replace your current roster and progress. Continue?'],
@@ -641,48 +647,48 @@ window.ProjectIdle.langEn = {
 
     /* SAVAŞ LOGU. {ad}: eylemi yapan, {hedef}: rakibi, {src}: kaynağın etiketi */
     'c.round': ['Tur {n}', 'Round {n}'],
-    'c.collapse': ['🌋 Arena çöküyor! İki taraf da maksimum HP’sinin {v}’ini kaybediyor.', '🌋 The arena is collapsing! Both sides lose {v} of their max HP.'],
-    'c.end': ['🏆 {ad} kazandı! <small>({n} tur, kalan HP: {hp})</small>', '🏆 {ad} wins! <small>(rounds: {n}, HP left: {hp})</small>'],
-    'c.death': ['💀 {ad} yere yığıldı!', '💀 {ad} collapses!'],
-    'c.gear': ['🎒 {ad} {tags} ile sahaya çıkıyor.', '🎒 {ad} enters the arena with {tags}.'],
-    'c.synergy': ['✨ {ad:in} gizli sinerjisi uyandı: {tags}', '✨ {ad:in} hidden synergy awakens: {tags}'],
-    'c.mimic': ['🎭 {ad} {src} ile {talent} yeteneğini kopyaladı!', '🎭 {ad} uses {src} to copy {talent}!'],
-    'c.hit0': ['⚔️ {ad} <i>{tier}</i> gücüyle {hedef:e} vurdu: {dmg} {notes}', '⚔️ {ad} hits {hedef} with <i>{tier}</i> power: {dmg} {notes}'],
-    'c.hit1': ['⚔️ {ad} <i>{tier}</i> gücüyle {hedef:e} darbe indirdi: {dmg} {notes}', '⚔️ {ad} lands a <i>{tier}</i> blow on {hedef}: {dmg} {notes}'],
-    'c.hit2': ['⚔️ {ad} <i>{tier}</i> gücüyle {hedef:e} saldırdı: {dmg} {notes}', '⚔️ {ad} attacks {hedef} with <i>{tier}</i> power: {dmg} {notes}'],
-    'c.hit3': ['⚔️ {ad} <i>{tier}</i> gücüyle {hedef:e} yüklendi: {dmg} {notes}', '⚔️ {ad} slams into {hedef} with <i>{tier}</i> power: {dmg} {notes}'],
-    'c.crit0': ['💥 {ad} <i>{tier}</i> gücüyle {hedef:i} paramparça etti: {dmg} {notes}', '💥 {ad} tears {hedef} apart with <i>{tier}</i> power: {dmg} {notes}'],
-    'c.crit1': ['💥 {ad} <i>{tier}</i> gücüyle {hedef:i} tam kalbinden vurdu: {dmg} {notes}', '💥 {ad} strikes {hedef} through the heart with <i>{tier}</i> power: {dmg} {notes}'],
-    'c.crit2': ['💥 {ad} <i>{tier}</i> gücüyle {hedef:i} yere çiviledi: {dmg} {notes}', '💥 {ad} nails {hedef} to the ground with <i>{tier}</i> power: {dmg} {notes}'],
+    'c.collapse': ['{ico:collapse} Arena çöküyor! İki taraf da maksimum HP’sinin {v}’ini kaybediyor.', '{ico:collapse} The arena is collapsing! Both sides lose {v} of their max HP.'],
+    'c.end': ['{ico:trophy} {ad} kazandı! <small>({n} tur, kalan HP: {hp})</small>', '{ico:trophy} {ad} wins! <small>(rounds: {n}, HP left: {hp})</small>'],
+    'c.death': ['{ico:death} {ad} yere yığıldı!', '{ico:death} {ad} collapses!'],
+    'c.gear': ['{ico:relic} {ad} {tags} ile sahaya çıkıyor.', '{ico:relic} {ad} enters the arena with {tags}.'],
+    'c.synergy': ['{ico:synergy} {ad:in} gizli sinerjisi uyandı: {tags}', '{ico:synergy} {ad:in} hidden synergy awakens: {tags}'],
+    'c.mimic': ['{ico:mimic} {ad} {src} ile {talent} yeteneğini kopyaladı!', '{ico:mimic} {ad} uses {src} to copy {talent}!'],
+    'c.hit0': ['{ico:hit} {ad} <i>{tier}</i> gücüyle {hedef:e} vurdu: {dmg} {notes}', '{ico:hit} {ad} hits {hedef} with <i>{tier}</i> power: {dmg} {notes}'],
+    'c.hit1': ['{ico:hit} {ad} <i>{tier}</i> gücüyle {hedef:e} darbe indirdi: {dmg} {notes}', '{ico:hit} {ad} lands a <i>{tier}</i> blow on {hedef}: {dmg} {notes}'],
+    'c.hit2': ['{ico:hit} {ad} <i>{tier}</i> gücüyle {hedef:e} saldırdı: {dmg} {notes}', '{ico:hit} {ad} attacks {hedef} with <i>{tier}</i> power: {dmg} {notes}'],
+    'c.hit3': ['{ico:hit} {ad} <i>{tier}</i> gücüyle {hedef:e} yüklendi: {dmg} {notes}', '{ico:hit} {ad} slams into {hedef} with <i>{tier}</i> power: {dmg} {notes}'],
+    'c.crit0': ['{ico:crit} {ad} <i>{tier}</i> gücüyle {hedef:i} paramparça etti: {dmg} {notes}', '{ico:crit} {ad} tears {hedef} apart with <i>{tier}</i> power: {dmg} {notes}'],
+    'c.crit1': ['{ico:crit} {ad} <i>{tier}</i> gücüyle {hedef:i} tam kalbinden vurdu: {dmg} {notes}', '{ico:crit} {ad} strikes {hedef} through the heart with <i>{tier}</i> power: {dmg} {notes}'],
+    'c.crit2': ['{ico:crit} {ad} <i>{tier}</i> gücüyle {hedef:i} yere çiviledi: {dmg} {notes}', '{ico:crit} {ad} nails {hedef} to the ground with <i>{tier}</i> power: {dmg} {notes}'],
     'c.critTag': ['KRİTİK!', 'CRITICAL!'],
     'c.advTag': ['Element üstünlüğü {v}', 'Element advantage {v}'],
     'c.disTag': ['Element direnci', 'Element resisted'],
-    'c.shieldTag': ['🔰 Kalkan', '🔰 Shield'],
-    'c.dodge': ['💨 {ad} <i>{tier}</i> hızla sıyrıldı, {hedef} boşluğa vurdu.', '💨 {ad} slips away at <i>{tier}</i> speed; {hedef} hits thin air.'],
-    'c.void': ['🚫 {ad:in} darbesi boşa gitti. {notes}', '🚫 {ad:in} blow comes to nothing. {notes}'],
-    'c.double': ['⚡ {ad} hız farkıyla ikinci bir hamle buldu!', '⚡ {ad} outpaces the enemy and finds a second move!'],
-    'c.lifesteal': ['🩸 {ad} {n} HP emdi.', '🩸 {ad} drains {n} HP.'],
+    'c.shieldTag': ['{ico:shield} Kalkan', '{ico:shield} Shield'],
+    'c.dodge': ['{ico:dodge} {ad} <i>{tier}</i> hızla sıyrıldı, {hedef} boşluğa vurdu.', '{ico:dodge} {ad} slips away at <i>{tier}</i> speed; {hedef} hits thin air.'],
+    'c.void': ['{ico:voided} {ad:in} darbesi boşa gitti. {notes}', '{ico:voided} {ad:in} blow comes to nothing. {notes}'],
+    'c.double': ['{ico:spd} {ad} hız farkıyla ikinci bir hamle buldu!', '{ico:spd} {ad} outpaces the enemy and finds a second move!'],
+    'c.lifesteal': ['{ico:drain} {ad} {n} HP emdi.', '{ico:drain} {ad} drains {n} HP.'],
     'c.status': ['{icon} {ad:e} {tag} işledi.{src}', '{icon} {ad} is afflicted with {tag}.{src}'],
     'c.dot': ['{icon} {ad} {tag} yüzünden {n} hasar aldı.', '{icon} {ad} takes {n} damage from {tag}.'],
-    'c.stunned': ['💫 {ad} {tag}, hamlesini kaçırdı.', '💫 {ad} is {tag} and misses a move.'],
+    'c.stunned': ['{ico:stun} {ad} {tag}, hamlesini kaçırdı.', '{ico:stun} {ad} is {tag} and misses a move.'],
     'c.stunnedTag': ['sersemlemiş', 'stunned'],
-    'c.spread': ['✦ {ad} {src} yayılıyor.', '✦ {ad} {src} spreads.'],
-    'c.strain': ['✦ {ad} {src} yüzünden zorlanıyor.', '✦ {ad} struggles because of {src}.'],
-    'c.heal': ['✦ {ad} {src} → {n} HP', '✦ {ad} {src} → {n} HP'],
-    'c.buff': ['✦ {ad} {src} → {stat} {v}', '✦ {ad} {src} → {stat} {v}'],
-    'c.debuff': ['✦ {ad} {src} → {hedef} {stat} {v}', '✦ {ad} {src} → {hedef} {stat} {v}'],
-    'c.steal': ['✦ {ad} {src} → {hedef:den} {v} {stat} çaldı.', '✦ {ad} {src} → steals {v} {stat} from {hedef}.'],
-    'c.trueDmg': ['✦ {ad} {src} → {n} gerçek hasar', '✦ {ad} {src} → {n} true damage'],
-    'c.extra': ['✦ {ad} {src} ile fazladan saldırıyor!', '✦ {ad} attacks again with {src}!'],
-    'c.shield': ['✦ {ad} {src} → 🔰 {n} Kalkan', '✦ {ad} {src} → 🔰 {n} Shield'],
-    'c.reflect': ['✦ {ad} {src} → {hedef:e} {n} hasar yansıttı.', '✦ {ad} {src} → reflects {n} damage at {hedef}.'],
-    'c.survive': ['✦ {ad} {src} → ölümü reddetti, 1 HP ile ayakta!', '✦ {ad} {src} → refuses to die, still standing at 1 HP!'],
-    'c.revive': ['✦ {ad} {src} → {n} HP ile geri döndü!', '✦ {ad} {src} → returns with {n} HP!'],
-    'c.cleanse': ['✦ {ad} {src} tüm olumsuz durumları temizledi.', '✦ {ad} {src} cleanses all ailments.'],
-    'c.selfDamage': ['✦ {ad} {src} → kendine {n} hasar verdi.', '✦ {ad} {src} → takes {n} damage from its own power.'],
-    'c.seal': ['✦ {ad} {src} → {hedef:in} yeteneği {n} tur mühürlendi!', '✦ {ad} {src} → {hedef:in} talent is sealed for {n} rounds!'],
-    'c.swapHp': ['✦ {ad} {src} → zaman büküldü, HP yüzdeleri yer değiştirdi!', '✦ {ad} {src} → time bends and the HP percentages trade places!'],
-    'c.shift': ['✦ {ad} {src} → yeni element: {el}', '✦ {ad} {src} → new element: {el}']
+    'c.spread': ['{ico:talent} {ad} {src} yayılıyor.', '{ico:talent} {ad} {src} spreads.'],
+    'c.strain': ['{ico:talent} {ad} {src} yüzünden zorlanıyor.', '{ico:talent} {ad} struggles because of {src}.'],
+    'c.heal': ['{ico:talent} {ad} {src} → {n} HP', '{ico:talent} {ad} {src} → {n} HP'],
+    'c.buff': ['{ico:talent} {ad} {src} → {stat} {v}', '{ico:talent} {ad} {src} → {stat} {v}'],
+    'c.debuff': ['{ico:talent} {ad} {src} → {hedef} {stat} {v}', '{ico:talent} {ad} {src} → {hedef} {stat} {v}'],
+    'c.steal': ['{ico:talent} {ad} {src} → {hedef:den} {v} {stat} çaldı.', '{ico:talent} {ad} {src} → steals {v} {stat} from {hedef}.'],
+    'c.trueDmg': ['{ico:talent} {ad} {src} → {n} gerçek hasar', '{ico:talent} {ad} {src} → {n} true damage'],
+    'c.extra': ['{ico:talent} {ad} {src} ile fazladan saldırıyor!', '{ico:talent} {ad} attacks again with {src}!'],
+    'c.shield': ['{ico:talent} {ad} {src} → {ico:shield} {n} Kalkan', '{ico:talent} {ad} {src} → {ico:shield} {n} Shield'],
+    'c.reflect': ['{ico:talent} {ad} {src} → {hedef:e} {n} hasar yansıttı.', '{ico:talent} {ad} {src} → reflects {n} damage at {hedef}.'],
+    'c.survive': ['{ico:talent} {ad} {src} → ölümü reddetti, 1 HP ile ayakta!', '{ico:talent} {ad} {src} → refuses to die, still standing at 1 HP!'],
+    'c.revive': ['{ico:talent} {ad} {src} → {n} HP ile geri döndü!', '{ico:talent} {ad} {src} → returns with {n} HP!'],
+    'c.cleanse': ['{ico:talent} {ad} {src} tüm olumsuz durumları temizledi.', '{ico:talent} {ad} {src} cleanses all ailments.'],
+    'c.selfDamage': ['{ico:talent} {ad} {src} → kendine {n} hasar verdi.', '{ico:talent} {ad} {src} → takes {n} damage from its own power.'],
+    'c.seal': ['{ico:talent} {ad} {src} → {hedef:in} yeteneği {n} tur mühürlendi!', '{ico:talent} {ad} {src} → {hedef:in} talent is sealed for {n} rounds!'],
+    'c.swapHp': ['{ico:talent} {ad} {src} → zaman büküldü, HP yüzdeleri yer değiştirdi!', '{ico:talent} {ad} {src} → time bends and the HP percentages trade places!'],
+    'c.shift': ['{ico:talent} {ad} {src} → yeni element: {el}', '{ico:talent} {ad} {src} → new element: {el}']
   };
 
   let current = 'tr';
@@ -705,6 +711,7 @@ window.ProjectIdle.langEn = {
     const pair = TEXTS[key];
     if (!pair) return key;
     return fill(pair[current === 'en' ? 1 : 0], (name, suffix) => {
+      if (name === 'ico') return PI.sigils.icon(suffix);
       const v = vars[name];
       if (typeof v === 'function') return v(suffix);
       return suffix ? PI.util.ek(String(v), suffix) : v;

@@ -1,4 +1,4 @@
-/* lore-data.js — v1.5b
+/* lore-data.js — v2.0
  * Lore motorunun bütün metinleri, saf veri olarak. Metni kuran: generator.js, savaşta söyleten: combat.js.
  *
  * YER TUTUCULAR
@@ -25,7 +25,7 @@ window.ProjectIdle.loreData = {
    * tags: formatın hangi karakterlere daha sık düştüğünü belirler (koşullu ağırlık). */
   formats: [
     {
-      id: 'tavern', name: 'Meyhane Dedikodusu', icon: '🍺', tags: ['kaos', 'vahsi', 'guc', 'neutral', 'fire'],
+      id: 'tavern', name: 'Meyhane Dedikodusu', tags: ['kaos', 'vahsi', 'guc', 'neutral', 'fire'],
       openings: [
         'Otur, otur, {ad:i} anlatacağım. Yalnız sesini alçalt, geçen sefer bu adı bağıran adamın sandalyesi hâlâ boş. {yurt} doğmuş diyorlar; doğum da denmez ya, ebe iki gün kapıyı açtıramamış. {koken} İnanmazsan hancıya sor, ama önce hesabı öde.',
         'Bizim değirmencinin kayınçosu gözüyle görmüş: kapı açılmış, içeri bir {irk} girmiş, köpekler masanın altına kaçmış. Adını soran olmamış. Arkadan biri “{lakap}” diye fısıldamış, herkes aynı anda evdeki ocağı hatırlayıp kalkmış. O gelen {ad} işte.',
@@ -60,7 +60,7 @@ window.ProjectIdle.loreData = {
       ]
     },
     {
-      id: 'archive', name: 'Lonca Arşiv Kaydı', icon: '📁', tags: ['tekno', 'neutral', 'kozmik', 'savunma'],
+      id: 'archive', name: 'Lonca Arşiv Kaydı', tags: ['tekno', 'neutral', 'kozmik', 'savunma'],
       openings: [
         'Kimlik: {ad}. Bilinen diğer adı: “{lakap}”. Tür beyanı {irk}, meslek beyanı {arketip}; her iki beyan da memura dik dik bakılarak verilmiştir. Gücün kaynağı: {koken} [DOĞRULANAMADI]',
         'İşbu dosya, önceki üç dosyanın [SANSÜRLENDİ] nedeniyle kullanılamaz hâle gelmesi üzerine açılmıştır. {ad} ilk kez {yurt} tespit edilmiştir. Tespiti yapan memur erken emekliliğini istemiş, talebi aynı gün onaylanmıştır.',
@@ -95,7 +95,7 @@ window.ProjectIdle.loreData = {
       ]
     },
     {
-      id: 'diary', name: 'Günlükten Koparılmış Sayfa', icon: '📖', tags: ['ruh', 'zaman', 'light', 'water', 'nature'],
+      id: 'diary', name: 'Günlükten Koparılmış Sayfa', tags: ['ruh', 'zaman', 'light', 'water', 'nature'],
       openings: [
         'Bugün yine bana “{lakap}” dediler. Adımın {ad} olduğunu söyledim, fark etmez dediler. Eder. Adımı annem koydu, ötekini bir mezarcı.',
         'Mürekkep donmak üzere, kısa yazıyorum. {yurt} geçen yıllardan aklımda iki şey kaldı: kapının sesi ve kapının arkasındaki ses. Gücümü soranlara köy kâtibinin kaydını gösteriyorum: {koken} Eksik yazmış. Ama yalan yazmamış.',
@@ -130,7 +130,7 @@ window.ProjectIdle.loreData = {
       ]
     },
     {
-      id: 'confession', name: 'Mağlup Bir Düşmanın İtirafı', icon: '🩸', tags: ['kan', 'dark', 'kritik', 'zehir', 'hiz'],
+      id: 'confession', name: 'Mağlup Bir Düşmanın İtirafı', tags: ['kan', 'dark', 'kritik', 'zehir', 'hiz'],
       openings: [
         'Yaz, kâtip, elim titriyor ama dilim hâlâ benim. Beni yenen {ad} idi. Karşımıza dikildiğinde yedi kişiydik. Cümlemi bitirdiğimde “biz” diyebileceğim kimse kalmamıştı.',
         'Günah çıkarmıyorum, uyarı bırakıyorum. “{lakap}” dedikleri bir masal sanırdım. Masal kapıyı çalmaz. Bu çaldı, bekledi, ben açınca da teşekkür etti.',
@@ -165,7 +165,7 @@ window.ProjectIdle.loreData = {
       ]
     },
     {
-      id: 'prophecy', name: 'Yasaklı Kehanet', icon: '🕯️', tags: ['kutsal', 'buyu', 'kozmik', 'zaman'],
+      id: 'prophecy', name: 'Yasaklı Kehanet', tags: ['kutsal', 'buyu', 'kozmik', 'zaman'],
       openings: [
         'Üç ay aynı gece battığında {yurt} bir ses duyulacak. Ne ağlayış olacak o ses, ne gülüş. Ebeler ellerini yıkamadan kaçacak. Ve adına {ad} diyecekler, çünkü taş bile başka bir ad kabul etmeyecek.',
         'Dinle, ey mührü kıran! {ad} gelmeden önce kuyular susar, geldikten sonra kuyular anlatır. Bu satır yazıldı, silindi ve kendi kendine geri geldi: {koken}',
