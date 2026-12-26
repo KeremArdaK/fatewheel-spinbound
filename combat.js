@@ -1,4 +1,4 @@
-/* combat.js — v2.1
+/* combat.js — v3.1
  * Sıra tabanlı otomatik savaş motoru. Savaşı anında hesaplar ve olay listesi döndürür;
  * canlı oynatma ui.js'in işidir. Tüm formüller orana dayalıdır, her güç ölçeğinde çalışır.
  * Log satırları okundukları an aktif dilde kurulur; dil değişince eski satırlar da çevrilir. */

@@ -1,4 +1,4 @@
-/* data.js — v2.1
+/* data.js — v3.1
  * Oyunun kural içeriği burada, saf veri olarak durur. Lore metinleri lore-data.js'te, mantık diğer dosyalardadır.
  *
  * KOŞULLU AĞIRLIK
@@ -19,7 +19,7 @@ window.ProjectIdle = window.ProjectIdle || {};
 window.ProjectIdle.data = {
   /* Oyunun adı yalnızca buradan okunur: sekme başlığı, logo, yedek dosyasının adı ve metinler. */
   name: 'Fatewheel: Spinbound',
-  version: '2.1',
+  version: '3.1',
 
   /* ------------------------------------------------------------------ NADİRLİK
    * weight: çarktaki payı. Stat kademelerinin dağılımı bir çan eğrisidir:
@@ -198,7 +198,8 @@ window.ProjectIdle.data = {
     chill: { name: 'Ayaz', turns: 3, max: 1, spdMul: 0.6, desc: 'SPD değerini %40 düşürür.' }
   },
 
-  /* ------------------------------------------------------------------ YETENEKLER (40) */
+  /* ------------------------------------------------------------------ YETENEKLER (46)
+   * exclusive: Kronik Özel. Serbest Çark'ta hep görünür, Lonca Kroniği'nde story-data.js'teki aşaması geçilince havuza girer. */
   talents: [
     { id: 'venomfang', name: 'Zehirli Diş', rarity: 'common', tags: ['zehir', 'vahsi'], desc: 'Vuruşların %55 ihtimalle 1 birikim Zehir bulaştırır.', effects: [{ on: 'hit', chance: 0.55, do: 'status', status: 'poison', v: 1 }] },
     { id: 'embertouch', name: 'Kor Dokunuşu', rarity: 'common', tags: ['fire'], desc: 'Vuruşların %45 ihtimalle Yanma uygular.', effects: [{ on: 'hit', chance: 0.45, do: 'status', status: 'burn', v: 1 }] },
@@ -243,7 +244,14 @@ window.ProjectIdle.data = {
 
     { id: 'onepunch', name: 'Tek Yumruk', rarity: 'mythic', tags: ['guc', 'kritik'], desc: 'Her saldırıda %10 ihtimalle 5 KAT hasar.', effects: [{ on: 'attack', chance: 0.1, do: 'dmgMul', v: 5 }] },
     { id: 'absolute', name: 'Mutlak Varlık', rarity: 'mythic', tags: ['kozmik', 'kutsal'], desc: 'Alınan hasar %18 azalır, her tur %2 HP iyileşir ve STR %4 artar.', effects: [{ on: 'defend', do: 'dmgMul', v: 0.82, quiet: true }, { on: 'turn', do: 'heal', v: 0.02 }, { on: 'turn', do: 'buff', stat: 'str', v: 0.04 }] },
-    { id: 'realityrift', name: 'Gerçeklik Yırtığı', rarity: 'mythic', tags: ['kozmik', 'kaos', 'zaman'], desc: 'Her vuruş hedefin maksimum HP’sinin %3’ü kadar gerçek hasar verir, %25 ihtimalle Zırh Kırar.', effects: [{ on: 'hit', do: 'percentDmg', v: 0.03 }, { on: 'hit', chance: 0.25, do: 'status', status: 'armorBreak', v: 1 }] }
+    { id: 'realityrift', name: 'Gerçeklik Yırtığı', rarity: 'mythic', tags: ['kozmik', 'kaos', 'zaman'], desc: 'Her vuruş hedefin maksimum HP’sinin %3’ü kadar gerçek hasar verir, %25 ihtimalle Zırh Kırar.', effects: [{ on: 'hit', do: 'percentDmg', v: 0.03 }, { on: 'hit', chance: 0.25, do: 'status', status: 'armorBreak', v: 1 }] },
+
+    { id: 'waxbreaker', name: 'Mühür Kıran', rarity: 'rare', exclusive: true, tags: ['guc', 'buyu'], desc: 'Her 4. turda darbeden önce rakibin zırhını kırar ve hasarı %45 artar.', effects: [{ on: 'turn', every: 4, do: 'status', status: 'armorBreak', v: 1 }, { on: 'attack', every: 4, do: 'dmgMul', v: 1.45 }] },
+    { id: 'bloodoath', name: 'Kanla İmza', rarity: 'epic', exclusive: true, tags: ['kan', 'kutsal'], desc: 'Hasarı %24 artar, bedeli her tur HP’nin %1’idir. HP %30’un altına inince sözleşme bir kez %18 HP geri öder.', effects: [{ on: 'attack', do: 'dmgMul', v: 1.24, quiet: true }, { on: 'turn', do: 'selfDamage', v: 0.01, quiet: true }, { on: 'turn', hpBelow: 0.3, once: true, do: 'heal', v: 0.18 }] },
+    { id: 'echovault', name: 'Yankı Mahzeni', rarity: 'epic', exclusive: true, tags: ['zaman', 'ruh'], desc: 'Her 2. turda önceki darbesi yankılanır: %55 güçte ek saldırı.', effects: [{ on: 'turn', every: 2, do: 'strike', v: 0.55 }] },
+    { id: 'lastverdict', name: 'Son Hüküm', rarity: 'legendary', exclusive: true, tags: ['kutsal', 'guc'], desc: 'Rakibin yeteneğini ilk 2 tur susturur. HP’si %35’in altındaki hedefe her vuruş, maksimum HP’sinin %9’u kadar ek gerçek hasar verir.', effects: [{ on: 'start', do: 'seal', v: 2 }, { on: 'hit', foeHpBelow: 0.35, do: 'percentDmg', v: 0.09 }] },
+    { id: 'wheelbreath', name: 'Çarkın Nefesi', rarity: 'mythic', exclusive: true, tags: ['kaos', 'zaman', 'kozmik'], desc: 'Ölünce çark bir kez daha döner: %30 HP ile kalkar ve STR %35 artar.', effects: [{ on: 'death', once: true, do: 'revive', v: 0.3 }, { on: 'death', once: true, do: 'buff', stat: 'str', v: 0.35 }] },
+    { id: 'unwritten', name: 'Yazgısı Silinmiş', rarity: 'mythic', exclusive: true, tags: ['ruh', 'kaos', 'guc'], desc: 'İlk 3 tur aldığı darbe hasarı %40 azalır. 4. turdan sonra verdiği hasar %32 artar.', effects: [{ on: 'defend', untilRound: 3, do: 'dmgMul', v: 0.6 }, { on: 'attack', fromRound: 4, do: 'dmgMul', v: 1.32 }] }
   ],
 
   /* Adventure oyuncusunun tek yeteneği; çark havuzunda yer almaz. */
@@ -417,7 +425,7 @@ window.ProjectIdle.data = {
     }
   ],
 
-  /* ------------------------------------------------------------------ İMZA YADİGÂRLAR (38)
+  /* ------------------------------------------------------------------ İMZA YADİGÂRLAR (44)
    * flavor: kartta görünen tek cümlelik geçmiş; savaşa etkisi yoktur. */
   relics: [
     { id: 'r_fists', name: 'Çıplak Yumruk (Silahsız)', rarity: 'common', tags: ['neutral', 'guc'], desc: 'Taşıyacak yükü yok: savaşa SPD +%8 ile başlar, hasarı %4 artar.', flavor: 'Kılıcını kumarda kaybetti, yumruklarını kimse masaya kabul etmedi.', effects: [{ on: 'start', do: 'buff', stat: 'spd', v: 0.08 }, { on: 'attack', do: 'dmgMul', v: 1.04, quiet: true }] },
@@ -461,7 +469,14 @@ window.ProjectIdle.data = {
 
     { id: 'r_eraser', name: 'Kaderin Silgisi', rarity: 'mythic', tags: ['kaos', 'zaman', 'kozmik'], desc: 'Rakibin yeteneğini ilk 4 tur siler. %13 ihtimalle gelen darbe hiç yaşanmamış olur.', flavor: 'Kullanıldığı günlerden geriye takvimde küçük, pembe kırıntılar kalıyor.', effects: [{ on: 'start', do: 'seal', v: 4 }, { on: 'defend', chance: 0.13, do: 'dmgMul', v: 0 }] },
     { id: 'r_namelesssword', name: 'Adı Söylenmeyen Kılıç', rarity: 'mythic', tags: ['guc', 'kritik', 'dark'], desc: 'DEF’in %20’sini yok sayar. Kritik ihtimali +%10, kritik hasarı +%30.', flavor: 'Adını öğrenen son demirci, cümlesini bitiremeden sustu.', mods: { pen: 0.2, crit: 0.1, critMul: 0.3 } },
-    { id: 'r_offbutton', name: 'Evrenin Kapatma Düğmesi', rarity: 'mythic', tags: ['tekno', 'kozmik'], desc: '5. turda bir kez hedefin maksimum HP’sinin %18’i kadar gerçek hasar verir. Hasarı %6 artar.', flavor: 'Altında küçük harflerle “lütfen basmayınız, denendi” yazıyor.', effects: [{ on: 'turn', fromRound: 5, once: true, do: 'percentDmg', v: 0.18 }, { on: 'attack', do: 'dmgMul', v: 1.06, quiet: true }] }
+    { id: 'r_offbutton', name: 'Evrenin Kapatma Düğmesi', rarity: 'mythic', tags: ['tekno', 'kozmik'], desc: '5. turda bir kez hedefin maksimum HP’sinin %18’i kadar gerçek hasar verir. Hasarı %6 artar.', flavor: 'Altında küçük harflerle “lütfen basmayınız, denendi” yazıyor.', effects: [{ on: 'turn', fromRound: 5, once: true, do: 'percentDmg', v: 0.18 }, { on: 'attack', do: 'dmgMul', v: 1.06, quiet: true }] },
+
+    { id: 'r_inkwell', name: 'Kâtibin Kuruyan Hokkası', rarity: 'epic', exclusive: true, tags: ['buyu', 'neutral'], desc: 'Her 2 turda bir rakibin rastgele bir statının %5’ini tutanaktan siler ve sahibine yazar.', flavor: 'Mürekkebi yüz yıldır kuru, yine de her ölümden sonra kapağı ıslak bulunuyor.', effects: [{ on: 'turn', every: 2, do: 'steal', stat: 'random', v: 0.05 }] },
+    { id: 'r_toetag', name: 'Adı Boş Bırakılmış Morg Künyesi', rarity: 'epic', exclusive: true, tags: ['ruh', 'dark'], desc: 'Ölümcül darbede bir kez 1 HP ile ayakta kalır ve rakibe STR’nin %70’i kadar gerçek hasar verir.', flavor: 'Görevli ismi sormuş, cevabı duyunca kalemi bırakıp istifa etmiş.', effects: [{ on: 'death', once: true, do: 'survive' }, { on: 'death', once: true, do: 'trueDmg', v: 0.7 }] },
+    { id: 'r_doorlesskey', name: 'Kapısı Yakılmış Anahtar', rarity: 'legendary', exclusive: true, tags: ['tekno', 'zaman'], desc: 'Savaşa %12 Kalkan ile başlar. Her 4 turda bir olumsuz durumları temizler ve %9 Kalkan daha açar.', flavor: 'Kapı yandı, duvar yıkıldı, anahtar hâlâ her gece bir kez dönüyor.', effects: [{ on: 'start', do: 'shield', v: 0.12 }, { on: 'turn', every: 4, do: 'cleanse' }, { on: 'turn', every: 4, do: 'shield', v: 0.09 }] },
+    { id: 'r_starash', name: 'Sönmüş Yıldızın Külü', rarity: 'legendary', exclusive: true, tags: ['kozmik', 'fire'], desc: 'Rakip savaşa Yanma ile başlar. 4. turdan sonra küller yeniden kızarır: hasarı %26 artar.', flavor: 'Avuçta soğuk duruyor, ama gölgeniz hep onun ters tarafına düşüyor.', effects: [{ on: 'start', do: 'status', status: 'burn', v: 1 }, { on: 'attack', fromRound: 4, do: 'dmgMul', v: 1.26 }] },
+    { id: 'r_wheelspoke', name: 'Kader Çarkının Kırık Teli', rarity: 'mythic', exclusive: true, tags: ['kaos', 'kozmik', 'guc'], desc: 'Her saldırıda %20 ihtimalle x2,1 hasar. Gelen darbeyi %8 ihtimalle bir sonraki dilime atlatır.', flavor: 'Lonca çarkın eksiksiz olduğunu söylüyor, dilimleri sayan kâtip bulunamıyor.', effects: [{ on: 'attack', chance: 0.2, do: 'dmgMul', v: 2.1 }, { on: 'defend', chance: 0.08, do: 'dmgMul', v: 0 }] },
+    { id: 'r_emptyglove', name: 'Lonca Ustasının Boş Eldiveni', rarity: 'mythic', exclusive: true, tags: ['kutsal', 'savunma', 'guc'], desc: 'Aldığı darbe hasarı %10 azalır. Her 3 turda bir eldiven kendi kendine sıkılır: STR %14 artar.', flavor: 'İçinde el yok, ama tokalaşan herkes nabız saydığını yemin ederek anlatıyor.', effects: [{ on: 'defend', do: 'dmgMul', v: 0.9, quiet: true }, { on: 'turn', every: 3, do: 'buff', stat: 'str', v: 0.14 }] }
   ],
 
   /* Etiketlerin ekranda görünen adları (elementler kendi adını kullanır). */

@@ -1,4 +1,4 @@
-/* audio.js — v2.1
+/* audio.js — v3.1
  * Ses dosyası olmayan ses motoru: her ses Web Audio API ile o an üretilir.
  * Tarayıcılar kullanıcı dokunmadan ses açtırmaz; AudioContext ilk tıklama ya da tuşta kurulur, öncesinde her çağrı sessizce atlanır. */
 (function (PI) {

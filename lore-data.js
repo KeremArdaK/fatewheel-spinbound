@@ -1,4 +1,4 @@
-/* lore-data.js — v2.1
+/* lore-data.js — v3.1
  * Lore motorunun bütün metinleri, saf veri olarak. Metni kuran: generator.js, savaşta söyleten: combat.js.
  *
  * YER TUTUCULAR

@@ -1,4 +1,4 @@
-/* style.css — v2.1
+/* style.css — v3.1
  * Karanlık Lonca Dosyası: is, pirinç, mühür mumu, kemik kâğıdı. Köşeler keskin, derinlik yüzey basamağından gelir.
  * Veriden gelen renkler satır içi atanır: --rarity (nadirlik), --c (element, soy, yadigâr). */
 :root {
@@ -97,7 +97,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var
 
 /* ------------------------------------------------------------ İSKELET */
 .topbar {
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 32px;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px;
   padding: 12px clamp(12px, 3vw, 32px) 0;
   background: var(--bg);
   border-bottom: 4px double var(--line-strong);
@@ -107,7 +107,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var
 .imprint { font: 500 .7rem/1.4 var(--mono); letter-spacing: .06em; color: var(--muted); }
 .brand { font: 700 1.6rem/1.1 var(--display); white-space: nowrap; }
 .brand small { font: 400 .72rem/1 var(--mono); color: var(--muted); margin-left: 4px; }
-.tabs { display: flex; gap: 24px; flex: 1 1 auto; }
+.tabs { display: flex; gap: 16px; flex: 1 1 auto; }
 .tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 8px 0 12px; min-height: 44px; white-space: nowrap; color: var(--muted); }
 .tabs button:hover:not(:disabled) { background: transparent; color: var(--text); border-color: var(--line-strong); }
 .tabs button:active:not(:disabled) { transform: none; }
@@ -115,6 +115,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var
 .count { font: 500 .8rem/1 var(--mono); color: var(--brass); margin-left: 4px; }
 .dot { display: inline-block; width: 8px; height: 8px; background: var(--verdigris); margin-left: 4px; transform: rotate(45deg); animation: pulse 1.8s infinite; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
+.tools > button { padding-inline: 12px; }
 
 main { max-width: 1440px; margin: 0 auto; padding: 24px clamp(12px, 3vw, 32px) 64px; }
 .panel { background: var(--panel); border: 1px solid var(--line); padding: 24px; min-width: 0; }
@@ -554,7 +555,148 @@ dialog::backdrop { background: #070605d9; }
 @keyframes gain { 0% { background: #1f3329; } }
 
 /* ------------------------------------------------------------ DAR EKRAN */
+/* ------------------------------------------------------------ LONCA KRONİĞİ */
+.mode-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 16px; margin: 0 4px 16px; border: 1px solid var(--line-strong); background: var(--panel); }
+.mode-bar .segmented { border-color: var(--line-strong); }
+.mode-bar .segmented button { font: 600 1rem/1.4 var(--display); padding: 8px 16px; }
+.mode-bar p { flex: 1 1 320px; color: var(--muted); font-size: .92rem; }
+.mode-bar p b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+.mode-bar p .ico { color: var(--brass); }
+.cost { font: 500 .8rem/1.4 var(--mono); margin-left: 4px; padding-left: 8px; border-left: 1px solid currentColor; white-space: nowrap; }
+.layers li.locked b { grid-column: 3 / -1; color: var(--muted); }
+.level { white-space: nowrap; font: 400 .84rem/1.5 var(--mono); font-variant-numeric: tabular-nums; color: var(--brass); }
+.death-line { padding: 8px 12px; margin-bottom: 16px; border-left: 3px solid var(--seal); background: #241311; font-size: .92rem; }
+.stamp.chronicle { border-color: var(--verdigris); color: #8fc0a6; transform: rotate(2deg); }
+
+.ledger { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; }
+.ledger .tiles { flex: 1 1 480px; margin: 0; }
+.story-layout { display: grid; grid-template-columns: minmax(300px, 384px) minmax(0, 1fr); gap: 16px; align-items: start; margin-block: 16px; }
+.story-layout > .panel + .panel { margin-top: 0; }
+.chapters button { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; padding: 8px; text-align: left; background: transparent; border-color: transparent; border-bottom-color: var(--line); }
+.chapters button:hover:not(:disabled) { background: var(--raised); border-color: transparent; border-bottom-color: var(--line-strong); }
+.chapters button[aria-current] { background: var(--raised); box-shadow: inset 2px 0 var(--brass); }
+.chapters i { font: 600 .92rem/1 var(--mono); font-style: normal; color: var(--brass); text-align: center; }
+.chapters b { display: block; font: 600 1rem/1.3 var(--display); }
+.chapters small { font: 400 .78rem/1.5 var(--mono); color: var(--muted); }
+.chapters .locked b, .chapters .locked i { color: var(--muted); }
+.chapters .done .chapter-state { color: var(--brass); }
+
+#chapterView h2 { margin-top: 0; }
+#chapterView .file-strip { margin-bottom: 4px; }
+.briefing { max-width: 68ch; margin: 12px 0 20px; line-height: 1.65; }
+.briefing.outro { padding-left: 16px; border-left: 2px solid var(--brass); }
+.path { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 24px 0; }
+.path li { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; }
+.path li + li::before { content: ""; position: absolute; top: 21px; right: 50%; width: 100%; border-top: 2px solid var(--line-strong); }
+.path li.done + li::before { border-color: var(--brass); }
+.path button { position: relative; z-index: 1; width: 44px; height: 44px; padding: 0; background: var(--panel); font: 600 1rem/1 var(--mono); }
+.path .done button { border-color: var(--brass); color: var(--brass); }
+.path .next button { border-color: var(--seal); background: #2a1513; color: var(--text); }
+.path .locked button { color: var(--muted); }
+.path button[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+.path-lock { color: var(--muted); font-size: .84rem; }
+.path .done .path-lock { color: var(--brass); }
+
+.stage-sheet { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; padding: 16px 0; margin-bottom: 20px; border-block: 1px solid var(--line); }
+.stage-sheet h4 { font: 500 .87rem/1.4 var(--body); color: var(--muted); margin: 0 0 12px; }
+.intel { display: grid; gap: 12px; }
+.danger-line { --c: #8fc0a6; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--c); }
+.danger-line b, .danger-line .ico { color: var(--c); }
+.danger-line.even { --c: #dcb468; }
+.danger-line.high { --c: #db8a5f; }
+.danger-line.deadly { --c: #e0746c; }
+.unlocks { display: grid; gap: 8px; margin: 0; }
+.unlocks div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.unlocks dt { color: var(--muted); font-size: .87rem; }
+.unlocks dd { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.reward { margin-top: 16px; }
+.reward b { font-family: var(--mono); font-weight: 500; color: var(--brass); }
+.call { padding: 20px; border: 1px dashed var(--line-strong); }
+.call p { margin: 8px 0 16px; color: var(--muted); }
+#storyRoster .panel-head { margin-top: 24px; }
+#storyRoster > button { margin-top: 16px; }
+.morgue { color: var(--text); }
+.morgue li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.morgue li.muted { display: block; }
+.morgue li div > small:last-child { display: block; color: var(--muted); }
+.seal-report .unlocks { max-height: 44vh; overflow-y: auto; padding: 12px 0; border-block: 1px solid var(--line-strong); }
+.seal-report h3 .ico { color: var(--brass); }
+.seal-report .briefing { margin: 0; }
+.autopsy p + .tiles { margin-top: 20px; }
+
+/* ------------------------------------------------------------ LONCA KAMPI */
+.story-tabs { margin-top: 16px; flex-wrap: wrap; }
+.story-tabs button { padding-inline: 16px; }
+#story-quest .story-layout, #story-camp .story-layout { margin-top: 0; }
+#story-train h2:first-child, #story-altar h2:first-child, #story-morgue h2 { margin-top: 0; }
+.stamp.zone-stamp { font-size: .92rem; padding: 2px 10px; }
+
+#trainView .panel .f-sp, #trainView .panel .f-chips { margin-top: 12px; }
+#trainView .panel .tiles { margin: 20px 0 0; }
+#trainView .panel .tile b { font-size: 1.15rem; }
+.train-list { display: grid; margin-top: 16px; }
+.train-row { display: grid; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line); }
+.train-row:last-child { padding-bottom: 0; }
+.train-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: .92rem; }
+.train-line button { margin-left: auto; }
+.gain-line { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.rank-line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; }
+.needs { display: grid; gap: 8px; margin: 16px 0 20px; padding: 0; list-style: none; }
+.needs .ok .ico { color: var(--brass); }
+.needs .no { color: var(--muted); }
+.slot-list { display: grid; margin-top: 16px; }
+.slot-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.slot-row b { font: 600 1.05rem/1.35 var(--display); }
+
+.morgue li .stamp { margin-left: 8px; transform: rotate(-2deg); border-color: var(--seal-text); color: var(--seal-text); opacity: 1; }
+.mini.victim { border-color: var(--seal); border-left-color: var(--rarity); }
+.victims { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; max-height: 280px; overflow-y: auto; margin-top: 16px; padding: 3px; }
+.victims button { display: grid; gap: 4px; text-align: left; border-left: 3px solid var(--rarity); padding: 8px 12px; }
+.victims button b { font: 600 1rem/1.3 var(--display); overflow-wrap: anywhere; }
+.victims button[aria-pressed="true"], .ritual-options button[aria-pressed="true"] { background: #2a1513; border-color: var(--seal); color: var(--text); }
+.ritual { padding: 16px 0; border-top: 1px solid var(--line); }
+.ritual h3 { margin: 0 0 4px; }
+.ritual h3 .ico { color: var(--brass); }
+.ritual-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ritual-options button { text-align: left; max-width: 100%; white-space: normal; }
+.ritual-options button > small { display: block; }
+.altar-preview { position: sticky; top: 88px; }
+.altar-preview .danger-line { margin: 20px 0 16px; }
+.altar-preview h4 { margin: 20px 0 8px; }
+.diff { display: grid; margin: 0; padding: 0; list-style: none; }
+.diff .heal { font-family: inherit; }
+.diff li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+
+.prey { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
+.prey li { display: grid; gap: 4px; align-content: start; padding: 8px 12px; background: var(--raised); border-left: 3px solid var(--rarity); }
+.prey b { font: 600 1rem/1.3 var(--display); }
+#zoneView .tile b, #campSession .tile b { font-size: 1.15rem; }
+#zoneView .tile b small, #campSession .tile b small { display: inline; font-size: .8rem; color: var(--muted); }
+#zoneView .tiles, #campSession { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); }
+.camp-desk { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+#zoneView { grid-column: 1 / -1; }
+#zoneView h2, #campBattle h2, #campBattle + .panel h2 { margin-top: 0; }
+#zoneView .file-strip { margin-bottom: 4px; }
+.yield { white-space: nowrap; }
+#campLog { margin-top: 8px; }
+#campLootBox { margin-bottom: 24px; }
+.camp-mode { margin: 20px 0 12px; }
+#zoneView .danger-line + .actions, #zoneView .hint + .actions { margin-top: 16px; }
+#zoneView .hint { margin: 0; }
+#arenaCamp .log, #arenaCamp .log-title { display: none; }
+.camp-status { margin: 16px 0 8px; font: 500 .87rem/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.camp-bar { height: 8px; background: var(--line); overflow: hidden; }
+.camp-bar i { display: block; height: 100%; background: var(--seal); transform: scaleX(0); transform-origin: 0 50%; }
+[data-phase="rest"] .camp-bar i { background: var(--verdigris); }
+.loot li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+
+@media (max-width: 1280px) {
+  .camp-desk { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 980px) {
+  .altar-preview { position: static; }
+  .story-layout, .stage-sheet { grid-template-columns: minmax(0, 1fr); }
+  .chapters { max-height: 252px; overflow-y: auto; }
   .split, .create-layout, #bench-forge { grid-template-columns: minmax(0, 1fr); }
   .log { height: 360px; }
 }
@@ -574,6 +716,12 @@ dialog::backdrop { background: #070605d9; }
   .fighter { padding: 12px 8px; }
   .fighter .f-head { flex-direction: column; align-items: flex-start; gap: 8px; }
   .f-tiers { grid-template-columns: 1fr; }
+  .mode-bar { padding: 12px; }
+  .mode-bar .segmented { width: 100%; }
+  .mode-bar .segmented button { flex: 1; padding: 8px; font-size: .95rem; }
+  .path { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 0; }
+  .path li:nth-child(5)::before { display: none; }
+  .unlocks div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .code-form button { flex: 1 0 100%; }
   .bench-tabs button { padding: 8px 12px; }
   .forge-stat { grid-template-columns: 56px minmax(0, 1fr) 96px; gap: 0 8px; }

@@ -1,4 +1,4 @@
-/* generator.js — v2.1
+/* generator.js — v3.1
  * Koşullu ağırlıklı RNG motoru ve prosedürel lore üretici. DOM'a dokunmaz. */
 (function (PI) {
   'use strict';
@@ -101,6 +101,9 @@
     return i + 1 < S.tiers.length ? S.tiers[i + 1].min : S.max;
   };
 
+  /* Kademenin içinde kalan en büyük yuvarlanmış değer */
+  const tierEnd = (stat, i) => (i + 1 < D.stats[stat].tiers.length ? tierTop(stat, i) - (stat === 'hp' ? 1 : 0.1) : D.stats[stat].max);
+
   /* Değeri statlar arasında karşılaştırılabilir 0..1 puana çevirir. */
   function score(stat, value) {
     const S = D.stats[stat];
@@ -123,6 +126,8 @@
     const max = D.stats[stat].max;
     return value <= max ? score(stat, value) : 1 + Math.log(value / max) / Math.log(1.25) * 0.08;
   };
+
+  const uncappedValue = (stat, s) => (s <= 1 ? fromScore(stat, s) : D.stats[stat].max * Math.pow(1.25, (s - 1) / 0.08));
 
   /* Overall SP: dört puanın ortalaması x 1000. breakdown: statların payları; toplamları tam olarak sp eder. */
   function calcSP(stats) {
@@ -149,7 +154,48 @@
     'rarity', 'race', 'arch', 'element', 'hp', 'str', 'def', 'spd', 'talent', 'lineage', 'relic', 'weakness', 'chaos'
   ];
 
-  /* Taslağın katmanları. Soy ailesi belli olunca soy katmanı o ailenin adını ve rengini alır. */
+  /* ---------------------------------------------------------------- LONCA KRONİĞİ KİLİTLERİ
+   * Bir kilit "tür:kimlik" metnidir (story-data.js). Kimlik yerine nadirlik yazılırsa o türün o nadirlikteki, Kronik Özel olmayan
+   * bütün öğeleri; "all" yazılırsa hepsi demektir. cap: stat tavanı, flag: oyunun okuduğu işaretler (altar, prestige). */
+  const STORY = PI.storyData;
+  const UNLOCK_POOLS = ['rarity', 'race', 'arch', 'element', 'talent', 'family', 'relic', 'weakness', 'chaos', 'synergy'];
+  const STORY_STAGES = STORY.chapters.flatMap((ch) => ch.stages);
+
+  function expandUnlock(unlock) {
+    const [kind, id] = unlock.split(':');
+    if (id === 'all') return { kind, ids: POOLS[kind].map((x) => x.id) };
+    if (kind !== 'rarity' && INDEX.rarity.has(id)) return { kind, group: id, ids: POOLS[kind].filter((x) => x.rarity === id && !x.exclusive).map((x) => x.id) };
+    return { kind, ids: [id] };
+  }
+
+  /* cleared: geçilen en yüksek aşama (0–96) ya da geçilen aşama numaralarının dizisi / Set'i.
+   * Aynı girdi hep aynı havuzu verir. stat tavanı en son açılan sıkletin tavanıdır. */
+  function computeUnlocks(cleared) {
+    const set = typeof cleared === 'number' ? null : new Set(cleared);
+    const open = { cap: null, flag: new Set() };
+    UNLOCK_POOLS.forEach((kind) => { open[kind] = new Set(); });
+    STORY.start.concat(STORY_STAGES.flatMap((stage, i) => ((set ? set.has(i + 1) : i < cleared) ? stage.unlocks : []))).forEach((unlock) => {
+      const { kind, ids } = expandUnlock(unlock);
+      if (kind === 'cap') open.cap = ids[0]; else ids.forEach((id) => open[kind].add(id));
+    });
+    return open;
+  }
+
+  /* Katmanın havuzu tamamen kapalıysa onu açacak aşamanın numarası, açıksa 0 */
+  function lockedUntil(layerId, open) {
+    const kind = layerId === 'lineage' ? 'family' : layerId;
+    if (!open || !open[kind] || open[kind].size) return 0;
+    return STORY_STAGES.findIndex((stage) => stage.unlocks.some((u) => u.startsWith(kind + ':'))) + 1;
+  }
+
+  /* Stat başına açık kademe sayısı. Kısa ölçek HP ve DEF (7), uzun ölçek STR ve SPD (10) içindir. */
+  const openTiers = (stat, open) => (open ? STORY.statCaps[open.cap][D.stats[stat].tiers.length === 7 ? 0 : 1] : D.stats[stat].tiers.length);
+
+  /* Açık kademelerin en üst değeri: çarkın ve Talim'in tavanı */
+  const statCap = (stat, open) => roundStat(stat, tierEnd(stat, openTiers(stat, open) - 1));
+
+  /* open (computeUnlocks sonucu) verilmeyen her işlev Serbest Çark gibi, kilitsiz çalışır.
+   * Taslağın katmanları. Soy ailesi belli olunca soy katmanı o ailenin adını ve rengini alır. */
   function layersFor(draft) {
     const family = get('family', draft.lineageFamily);
     return LAYERS.map((id) => (id === 'lineage' && family
@@ -158,9 +204,12 @@
   }
 
   /* Irkın ailesi önceliklidir; arketip başka ailedense archChance ihtimalle onunki devreye girer. */
-  function rollFamily(draft) {
+  function rollFamily(draft, open) {
     const race = get('race', draft.race).family;
     const arch = get('arch', draft.arch).family;
+    /* Kilitli aile çıkmaz: önce öbür kaynağınki, o da kilitliyse açık ailelerden biri; hiçbiri açık değilse soy yoktur. */
+    const known = open && [race, arch].filter((id) => open.family.has(id));
+    if (known && known.length < 2) return known[0] || pick([...open.family]) || null;
     return race !== arch && Math.random() < D.lineageRules.archChance ? arch : race;
   }
 
@@ -209,14 +258,16 @@
   const choiceName = (layerId, id) => (D.stats[layerId] ? I18N.tierName(layerId, id) : nameOf(layerId, id));
 
   /* Bir katmanın tüm seçenekleri: weight = koşullu ağırlık, base = koşulsuz ağırlık */
-  function optionsFor(layerId, draft) {
+  function optionsFor(layerId, draft, open) {
     if (D.stats[layerId]) {
       return tierWeights(layerId, get('rarity', draft.rarity), statBias(layerId, draft))
-        .map((weight, i) => ({ id: i, base: TIER_BASE[layerId][i], weight }));
+        .map((weight, i) => ({ id: i, base: TIER_BASE[layerId][i], weight })).slice(0, openTiers(layerId, open));
     }
     const charRarity = draft.rarity ? rarityIndex(draft.rarity) : 0;
     const pool = layerId === 'lineage' ? 'lineage:' + draft.lineageFamily : layerId;
-    return POOLS[pool].map((x) => {
+    /* Soy güçleri kendi nadirlikleri açılınca, diğer öğeler kendi kilitleri açılınca havuza girer. */
+    const usable = !open ? POOLS[pool] : POOLS[pool].filter((x) => (layerId === 'lineage' ? open.rarity.has(x.rarity) : open[layerId].has(x.id)));
+    return usable.map((x) => {
       const base = x.weight !== undefined ? x.weight : get('rarity', x.rarity).weight / rarityCount[pool][x.rarity];
       let weight = base;
       if (layerId !== 'rarity') {
@@ -236,8 +287,8 @@
   }
 
   /* Bir katmanı çevirir. Çark arayüzü de "Hızlı Üret" de bunu kullanır. */
-  function rollLayer(layerId, draft) {
-    const options = optionsFor(layerId, draft);
+  function rollLayer(layerId, draft, open) {
+    const options = optionsFor(layerId, draft, open);
     const choice = weightedPick(options);
     const total = options.reduce((s, o) => s + o.weight, 0);
     const baseTotal = options.reduce((s, o) => s + o.base, 0);
@@ -245,34 +296,35 @@
     return { layerId, options, choice, chance, influence: chance / (choice.base / baseTotal) };
   }
 
-  function applyLayer(draft, roll) {
+  function applyLayer(draft, roll, open) {
     if (D.stats[roll.layerId]) {
       const i = roll.choice.id;
       draft.stats = draft.stats || {};
-      draft.stats[roll.layerId] = roundStat(roll.layerId, rand(D.stats[roll.layerId].tiers[i].min, tierTop(roll.layerId, i) * 0.999));
+      draft.stats[roll.layerId] = roundStat(roll.layerId, rand(D.stats[roll.layerId].tiers[i].min, tierEnd(roll.layerId, i)));
     } else {
       draft[roll.layerId] = roll.choice.id;
-      if (roll.layerId === 'arch') draft.lineageFamily = rollFamily(draft);
+      if (roll.layerId === 'arch') draft.lineageFamily = rollFamily(draft, open);
     }
     return draft;
   }
 
   /* ---------------------------------------------------------------- KAOS UYGULAMASI */
-  function applyChaos(draft) {
+  function applyChaos(draft, open) {
     const chaos = get('chaos', draft.chaos);
     const s = draft.stats;
-    const scores = STAT_IDS.map((id) => ({ id, v: score(id, s[id]) })).sort((a, b) => b.v - a.v);
+    const before = Object.assign({}, s);
+    const scores = STAT_IDS.map((id) => ({ id, v: uncappedScore(id, s[id]) })).sort((a, b) => b.v - a.v);
     let note = ''; /* kayıtta hep Türkçedir, arayüz gösterirken aktif dile çevirir */
 
     if (chaos.special === 'swap') {
       const hi = scores[0];
       const lo = scores[scores.length - 1];
-      s[hi.id] = fromScore(hi.id, lo.v);
-      s[lo.id] = fromScore(lo.id, hi.v);
+      s[hi.id] = uncappedValue(hi.id, lo.v);
+      s[lo.id] = uncappedValue(lo.id, hi.v);
       note = D.stats[hi.id].name + ' ↔ ' + D.stats[lo.id].name;
     } else if (chaos.special === 'equalize') {
       const avg = scores.reduce((sum, x) => sum + x.v, 0) / scores.length;
-      STAT_IDS.forEach((id) => { s[id] = fromScore(id, avg); });
+      STAT_IDS.forEach((id) => { s[id] = uncappedValue(id, avg); });
     } else if (chaos.special === 'storm') {
       note = STAT_IDS.map((id) => {
         const m = rand(0.7, 1.5);
@@ -280,10 +332,11 @@
         return D.stats[id].name + ' x' + m.toFixed(2).replace('.', ',');
       }).join(', ');
     } else if (chaos.special === 'secondTalent') {
-      draft.talent2 = weightedPick(optionsFor('talent', draft).filter((o) => o.id !== draft.talent)).id;
+      draft.talent2 = weightedPick(optionsFor('talent', draft, open).filter((o) => o.id !== draft.talent)).id;
       note = 'İkinci yetenek: ' + get('talent', draft.talent2).name;
     }
     Object.entries(chaos.stats || {}).forEach(([id, m]) => { s[id] *= m; });
+    if (open && open.cap !== 'OMEGA') STAT_IDS.forEach((id) => { s[id] = Math.min(s[id], Math.max(before[id], statCap(id, open))); }); /* kaos stat tavanını delemez */
     STAT_IDS.forEach((id) => { s[id] = roundStat(id, s[id]); });
     draft.chaosNote = note;
   }
@@ -308,6 +361,9 @@
       .sort((a, b) => b.requires.length - a.requires.length).map((s) => s.id);
   }
   const awakenedSynergies = (c) => readySynergies(c).slice(0, D.synergyRules.max);
+
+  /* Yalnızca kilidi açık sinerjiler uyanır. */
+  const openSynergies = (c, open) => readySynergies(c).filter((id) => !open || open.synergy.has(id)).slice(0, D.synergyRules.max);
 
   /* Atölye laboratuvarı: biriken etiketler, şartı tuttuğu hâlde yer bulamayanlar ve tek etiketi eksik kalanlar */
   function synergyReport(c) {
@@ -421,16 +477,17 @@
     });
   }
 
-  /* Tüm katmanları dolu bir taslağı oynanabilir karaktere çevirir. */
-  function finalize(draft, roster) {
-    applyChaos(draft);
-    const synergies = awakenedSynergies(draft);
+  /* Açık katmanları dolu bir taslağı oynanabilir karaktere çevirir. Kilitli katmanlar boş kalır, kaosun boşu "dud"dur. */
+  function finalize(draft, roster, open) {
+    draft.chaos = draft.chaos || 'dud';
+    applyChaos(draft, open);
+    const synergies = openSynergies(draft, open);
     return rerollLore({
       id: newId(), name: makeName(), title: '',
       rarity: draft.rarity, race: draft.race, arch: draft.arch, element: draft.element,
       stats: draft.stats, talent: draft.talent, talent2: draft.talent2 || null,
-      lineageFamily: draft.lineageFamily, lineage: draft.lineage, relic: draft.relic, synergies,
-      weakness: draft.weakness, chaos: draft.chaos, chaosNote: draft.chaosNote,
+      lineageFamily: draft.lineageFamily, lineage: draft.lineage || null, relic: draft.relic || null, synergies,
+      weakness: draft.weakness || null, chaos: draft.chaos, chaosNote: draft.chaosNote,
       lore: null,
       record: { w: 0, l: 0, goat: 0, endless: 0 },
       createdAt: Date.now()
@@ -438,10 +495,10 @@
   }
 
   /* rarity verilirse o katman çevrilmez. */
-  function generate(rarity) {
+  function generate(rarity, roster, open) {
     const draft = rarity ? { rarity } : {};
-    LAYERS.filter((id) => !draft[id]).forEach((id) => applyLayer(draft, rollLayer(id, draft)));
-    return finalize(draft);
+    LAYERS.filter((id) => !draft[id] && !lockedUntil(id, open)).forEach((id) => applyLayer(draft, rollLayer(id, draft, open), open));
+    return finalize(draft, roster, open);
   }
 
   /* Verilen sıkletten bir konuk. Şans 40 denemede tutmazsa statlar, aralarındaki oran korunarak sıkletin ortasına oturtulur. */
@@ -460,23 +517,52 @@
   }
 
   /* Puanları tek bir katsayıyla çarpar; katsayı ikiye bölerek aranır. Küçük ek, sıfır puanlı statların da büyümesini sağlar. */
-  function fitStats(c, sp) {
-    const base = STAT_IDS.map((id) => Math.min(1, score(id, c.stats[id])) + 0.02);
-    const scoresAt = (k) => base.map((v) => Math.min(1, v * k));
+  function fitStats(c, sp, top = 1) {
+    const base = STAT_IDS.map((id) => Math.min(top, uncappedScore(id, c.stats[id])) + 0.02);
+    const scoresAt = (k) => base.map((v) => Math.min(top, v * k));
     let lo = 0;
     let hi = 50; /* 0,02 x 50 = 1: en üstte bütün puanlar tamdır */
     for (let i = 0; i < 40; i++) {
       const mid = (lo + hi) / 2;
       if (scoresAt(mid).reduce((a, b) => a + b) / base.length * 1000 < sp) lo = mid; else hi = mid;
     }
-    scoresAt(hi).forEach((v, i) => { c.stats[STAT_IDS[i]] = roundStat(STAT_IDS[i], fromScore(STAT_IDS[i], v)); });
+    scoresAt(hi).forEach((v, i) => { c.stats[STAT_IDS[i]] = roundStat(STAT_IDS[i], uncappedValue(STAT_IDS[i], v)); });
+  }
+
+  /* Hikâye düşmanı: bedeni ırk, arketip ve element eğilimlerinden çıkar, sonra hedef SP'ye oturtulur. Zar yoktur, hep aynıdır. */
+  function buildEnemy(raw, sp) {
+    const c = Object.assign({ stats: {} }, raw);
+    STAT_IDS.forEach((id) => { c.stats[id] = fromScore(id, clamp(0.5 + 0.09 * statBias(id, c), 0.15, 0.85)); });
+    fitStats(c, sp, Infinity);
+    return c;
+  }
+
+  /* Kahramanın statlarını, aralarındaki oranı koruyarak verilen kadar SP büyütür. Tavanın üstüne de çıkabilir. */
+  const addSP = (c, amount) => fitStats(c, calcSP(c.stats).sp + amount, Infinity);
+
+  /* Statın puanını gain kadar büyütür, cap'i aşmaz. Zaten tavanın üstündeyse olduğu gibi kalır. */
+  function statAfter(stat, value, gain, cap) {
+    const step = stat === 'hp' ? 1 : 0.1; /* yuvarlama küçük kazancı yutmasın */
+    return Math.max(value, Math.min(cap, roundStat(stat, Math.max(value + step, uncappedValue(stat, uncappedScore(stat, value) + gain)))));
+  }
+
+  /* Kronik kahramanının boş yuvasını (lineage, relic, chaos) açık havuzdan tek çevirişle doldurur. Dönen: çevirişin sonucu */
+  function awakenSlot(c, slot, open) {
+    if (slot === 'lineage') c.lineageFamily = rollFamily(c, open);
+    /* Boş kaos seçenek değildir; ikinci yetenek de dolu yuvanın üstüne yazmaz. */
+    const usable = optionsFor(slot, c, open).filter((o) => o.id !== 'dud' && !(slot === 'chaos' && c.talent2 && get('chaos', o.id).special === 'secondTalent'));
+    const choice = weightedPick(usable);
+    c[slot] = choice.id;
+    if (slot === 'chaos') applyChaos(c, open);
+    c.synergies = openSynergies(c, open);
+    return { slot, id: choice.id, chance: choice.weight / usable.reduce((sum, o) => sum + o.weight, 0) };
   }
 
   /* ---------------------------------------------------------------- ATÖLYE */
   /* Bir kadro karakterini (ya da taze üretilmiş birini) Atölye taslağına çevirir. */
   function toForge(source) {
     const c = JSON.parse(JSON.stringify(source));
-    ['scale', 'isBoss', 'isWandering', 'guest'].forEach((key) => { delete c[key]; });
+    ['scale', 'isBoss', 'isWandering', 'guest', 'originMode', 'xp', 'best', 'xpSpent', 'grown', 'train', 'purified', 'diedAtStage', 'killedBy', 'diedAt', 'inCamp', 'sacrificedTo'].forEach((key) => { delete c[key]; });
     /* v1.2 öncesi karakterlerde soy gücü ve yadigâr yoktur; Atölye'de boş bırakılamaz. */
     if (!c.lineage) Object.assign(c, { lineageFamily: get('race', c.race).family, lineage: null });
     c.relic = c.relic || D.relics[0].id;
@@ -529,7 +615,9 @@
     const known = Array.isArray(raw.synergies) ? raw.synergies.filter((id, i, all) => INDEX.synergy.has(id) && all.indexOf(id) === i) : [];
     /* Zayıflıksız ya da ek yetenekli karakter yalnızca Tanrı Modu'nda yapılabilir; işareti silinmiş olsa da öyle damgalanır. */
     const extras = extrasOf(raw);
-    const godMode = raw.godMode === true || raw.weakness === null || extras.length > 0;
+    /* Zayıflık çarkı henüz kilitliyken doğan Kronik karakterinin zayıflığı da yoktur; o bir hile değildir. */
+    const chronicle = raw.originMode === 'chronicle';
+    const godMode = raw.godMode === true || (raw.weakness === null && !chronicle) || extras.length > 0;
     const relations = (Array.isArray(lore.relations) ? lore.relations : [])
       .filter((r) => r && typeof r.targetName === 'string' && typeof r.kind === 'string' && typeof r.text === 'string')
       .slice(0, LORE.relationRules.max)
@@ -555,6 +643,13 @@
     if (Number.isFinite(raw.scale) && raw.scale > 0) c.scale = raw.scale;
     if (raw.isBoss === true) c.isBoss = true;
     if (raw.isWandering === true) c.isWandering = true;
+    if (chronicle) {
+      Object.assign(c, { originMode: 'chronicle', xp: count(raw.xp), best: Math.min(count(raw.best), STORY_STAGES.length), train: {} });
+      c.xpSpent = Math.min(c.xp, count(raw.xpSpent));
+      STAT_IDS.forEach((id) => { c.train[id] = count(raw.train && raw.train[id]); });
+      if (count(raw.grown)) c.grown = count(raw.grown); /* v3.0'da yoktur, modes.js tamamlar */
+      if (raw.purified === true && c.weakness === null) c.purified = true;
+    }
     if (godMode || raw.forged === true) c.forged = true;
     if (godMode) c.godMode = true;
     if (extras.length) c.extraTalents = extras;
@@ -574,7 +669,7 @@
     const k = c.scale || 1;
     const copy = Object.assign({}, c, { stats: {} });
     STAT_IDS.forEach((id) => { copy.stats[id] = k === 1 ? c.stats[id] : roundStat(id, c.stats[id] / k); });
-    ['scale', 'isBoss', 'isWandering', 'guest'].forEach((key) => { delete copy[key]; });
+    ['scale', 'isBoss', 'isWandering', 'guest', 'diedAtStage', 'killedBy', 'diedAt', 'inCamp', 'sacrificedTo'].forEach((key) => { delete copy[key]; });
     return copy;
   }
 
@@ -635,6 +730,7 @@
   PI.generator = {
     STAT_IDS, activeLore, layersFor, choiceName, get, nameOf, formatOf, rarityIndex, tierOf, score,
     calcSP, classOf, nextClass, generateForClass, synergyReport, awakenedSynergies, makeName, toForge, forgeCap, settleForge,
-    optionsFor, rollLayer, applyLayer, finalize, generate, rerollLore, sanitize, newId, encodeChar, decodeChar
+    optionsFor, rollLayer, applyLayer, finalize, generate, rerollLore, sanitize, newId, encodeChar, decodeChar,
+    expandUnlock, computeUnlocks, lockedUntil, buildEnemy, addSP, uncappedScore, statCap, statAfter, awakenSlot, openSynergies
   };
 })(window.ProjectIdle);

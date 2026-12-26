@@ -4,23 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Fatewheel: Spinbound v2.1</title>
+  <title>Fatewheel: Spinbound v3.1</title>
   <meta name="theme-color" content="#0e0d0b">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230e0d0b'/><g fill='none' stroke='%23c89b46' stroke-width='2'><circle cx='16' cy='17' r='11'/><path d='M16 6v22M5 17h22M8.2 9.2l15.6 15.6M23.8 9.2 8.2 24.8'/></g><path d='M12 1h8l-4 9z' fill='%23c43b35'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- media="print": yazı tipi sunucusu yanıt vermese de sayfa beklemez, yerel yedeklerle açılır -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=2.1">
+  <link rel="stylesheet" href="style.css?v=3.1">
 </head>
 <body>
   <header class="topbar">
     <div class="masthead">
       <p class="imprint">GUILD REGISTRY // <span lang="tr">LONCA SİCİLİ</span></p>
-      <h1 class="brand">Fatewheel: Spinbound <small>v2.1</small></h1>
+      <h1 class="brand">Fatewheel: Spinbound <small>v3.1</small></h1>
     </div>
     <nav class="tabs" aria-label="Oyun modları" data-i18n-label="nav.modes">
       <button type="button" data-tab="create" aria-current="page" data-i18n="tab.create">Oluşturucu</button>
+      <button type="button" data-tab="story"><span data-i18n="tab.story">Kronik</span> <span id="storyDot" class="dot" hidden></span></button>
       <button type="button" data-tab="roster"><span data-i18n="tab.roster">Kadro ve Turnuva</span> <span id="rosterCount" class="count">0</span></button>
       <button type="button" data-tab="endless">Endless</button>
       <button type="button" data-tab="adventure">Adventure <span id="advDot" class="dot" hidden></span></button>
@@ -45,7 +46,14 @@
   <main>
     <!-- ================================================= OLUŞTURUCU -->
     <section id="tab-create" class="tab">
-      <div class="bench-tabs" role="group" aria-label="Oluşturma yöntemi" data-i18n-label="bench.label">
+      <div class="mode-bar">
+        <div class="segmented" id="modeControl" role="group" aria-label="Oyun kuralı" data-i18n-label="mode.label">
+          <button type="button" data-mode="chronicle" data-i18n="mode.chronicle">Lonca Kroniği</button>
+          <button type="button" data-mode="free" data-i18n="mode.free">Serbest Çark</button>
+        </div>
+        <p id="modeInfo" aria-live="polite"></p>
+      </div>
+      <div class="bench-tabs" id="benchTabs" role="group" aria-label="Oluşturma yöntemi" data-i18n-label="bench.label">
         <button type="button" data-bench="wheel" aria-pressed="true" data-i18n="bench.wheel">Kader Çarkı</button>
         <button type="button" data-bench="forge" aria-pressed="false" data-i18n="bench.forge">Atölye (Sandbox)</button>
       </div>
@@ -58,9 +66,9 @@
         </div>
         <p id="wheelResult" class="wheel-result" aria-live="polite">Çarkı çevir, kaderi gör.</p>
         <div class="actions">
-          <button type="button" class="primary" id="btnSpin" data-i18n="btn.spin">Çevir</button>
-          <button type="button" id="btnAutoSpin" data-i18n="btn.spinAll">Hepsini Çevir</button>
-          <button type="button" id="btnQuick" data-i18n="btn.quick">Hızlı Üret</button>
+          <button type="button" class="primary" id="btnSpin">Çevir</button>
+          <button type="button" id="btnAutoSpin">Hepsini Çevir</button>
+          <button type="button" id="btnQuick">Hızlı Üret</button>
         </div>
         <ol id="layerList" class="layers"></ol>
         <p class="hint" data-i18n="wheel.hint">Dilim genişliği gerçek olasılıktır. ▲ ve ▼, önceki seçimlerin o sonucu ne kadar büktüğünü gösterir.</p>
@@ -73,6 +81,74 @@
       <div id="bench-forge" class="create-layout" hidden>
         <form id="forgeForm" class="panel forge" autocomplete="off"></form>
         <div class="panel card-panel"><div id="forgeCard"></div></div>
+      </div>
+    </section>
+
+    <!-- ================================================= LONCA KRONİĞİ -->
+    <section id="tab-story" class="tab" hidden>
+      <div id="storyLedger" class="panel ledger"></div>
+      <div class="bench-tabs story-tabs" role="group" aria-label="Kronik masaları" data-i18n-label="story.tabs">
+        <button type="button" data-story="quest" aria-pressed="true" data-i18n="story.tabQuest">Sefer (Story)</button>
+        <button type="button" data-story="camp" aria-pressed="false"><span data-i18n="story.tabCamp">AFK Av Kampı</span> <span id="campDot" class="dot" hidden></span></button>
+        <button type="button" data-story="train" aria-pressed="false" data-i18n="story.tabTrain">Talim &amp; Terfi</button>
+        <button type="button" data-story="altar" aria-pressed="false" data-i18n="story.tabAltar">Sentezleme Sunağı</button>
+        <button type="button" data-story="morgue" aria-pressed="false"><span data-i18n="story.tabMorgue">Morg</span> <span id="morgueCount" class="count">0</span></button>
+      </div>
+      <div id="story-quest">
+      <div class="story-layout">
+        <nav class="panel" aria-label="Bölümler" data-i18n-label="story.chapters">
+          <h2 data-i18n="story.chapters">Bölümler</h2>
+          <ol id="chapterList" class="chapters"></ol>
+        </nav>
+        <div class="panel" id="chapterView"></div>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h2 data-i18n="story.hero">Aktif Kronik Kahramanı</h2>
+          <div id="storyHero"></div>
+          <div id="storyRoster"></div>
+        </div>
+        <div class="panel" id="arenaStory"></div>
+      </div>
+      </div>
+
+      <div id="story-camp" hidden>
+        <div class="story-layout">
+          <nav class="panel" aria-label="Av bölgeleri" data-i18n-label="camp.zones">
+            <h2 data-i18n="camp.zones">Av Bölgeleri</h2>
+            <ol id="zoneList" class="chapters"></ol>
+          </nav>
+          <div class="camp-desk">
+          <div class="panel" id="zoneView"></div>
+          <div class="panel" id="campBattle">
+            <h2 data-i18n="camp.battle">Kamp Dövüşü</h2>
+            <div id="campIdle"></div>
+            <div id="campStage" hidden>
+              <div id="arenaCamp"></div>
+              <p id="campStatus" class="camp-status"></p>
+              <div class="camp-bar" aria-hidden="true"><i id="campBar"></i></div>
+            </div>
+          </div>
+          <div class="panel">
+            <h2 data-i18n="camp.session">Oturum Ganimeti</h2>
+            <div id="campSession" class="tiles"></div>
+            <section id="campLootBox" hidden>
+              <h3 data-i18n="camp.loot">Ganimet Sandığı</h3>
+              <ul id="campLoot" class="list loot"></ul>
+            </section>
+            <h3 data-i18n="camp.log">Av Günlüğü</h3>
+            <ol id="campLog" class="list scroll"></ol>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="story-train" hidden><div id="trainView"></div></div>
+      <div id="story-altar" hidden><div id="altarView"></div></div>
+
+      <div id="story-morgue" class="panel morgue" hidden>
+        <h2 data-i18n="morgue.title">Lonca Morgu</h2>
+        <ul id="morgueList" class="list"></ul>
       </div>
     </section>
 
@@ -222,15 +298,16 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 
-  <script src="data.js?v=2.1"></script>
-  <script src="lore-data.js?v=2.1"></script>
-  <script src="lore-data-en.js?v=2.1"></script>
-  <script src="lang-en.js?v=2.1"></script>
-  <script src="generator.js?v=2.1"></script>
-  <script src="combat.js?v=2.1"></script>
-  <script src="modes.js?v=2.1"></script>
-  <script src="sigils.js?v=2.1"></script>
-  <script src="audio.js?v=2.1"></script>
-  <script src="ui.js?v=2.1"></script>
+  <script src="data.js?v=3.1"></script>
+  <script src="story-data.js?v=3.1"></script>
+  <script src="lore-data.js?v=3.1"></script>
+  <script src="lore-data-en.js?v=3.1"></script>
+  <script src="lang-en.js?v=3.1"></script>
+  <script src="generator.js?v=3.1"></script>
+  <script src="combat.js?v=3.1"></script>
+  <script src="modes.js?v=3.1"></script>
+  <script src="sigils.js?v=3.1"></script>
+  <script src="audio.js?v=3.1"></script>
+  <script src="ui.js?v=3.1"></script>
 </body>
 </html>

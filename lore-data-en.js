@@ -1,4 +1,4 @@
-/* lore-data-en.js — v2.1
+/* lore-data-en.js — v3.1
  * lore-data.js'in İngilizcesi: aynı şema, aynı kimlikler, aynı etiketler; metinler çeviri değil uyarlamadır.
  * Dil İngilizceyken generator.js ve combat.js bütün lore metinlerini buradan çeker.
  *

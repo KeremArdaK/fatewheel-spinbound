@@ -1,4 +1,4 @@
-/* sigils.js — v2.1
+/* sigils.js — v3.1
  * Çizim takımı: tek çizgi kalınlığında simgeler ve karakterlere özgü lonca mühürleri. Yalnızca SVG metni üretir, DOM'a dokunmaz.
  *
  *   icon(ad)               24'lük kutuda satır içi simge; boyutunu ve rengini çevresindeki metinden alır
@@ -47,6 +47,17 @@
     talent: 'M8 3v18M8 6l8 6-8 6',
     lineage: 'M12 21v-8M12 13 6 8V3M12 13l6-5V3M12 9V3',
     essence: 'M12 3l6 6-6 12L6 9zM6 9h12',
+    /* Lonca Kroniği */
+    chronicle: 'M6 3h12v15a3 3 0 0 1-3 3H6a3 3 0 0 0 3-3V3M9 8h6M9 12h6M3 18h6M3 18a3 3 0 0 0 3 3',
+    wheel: '<circle cx="12" cy="13" r="8"/><path d="M12 5v16M4 13h16M6.4 7.4l11.2 11.2M17.6 7.4 6.4 18.6M10 1h4l-2 4z"/>',
+    lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v3',
+    seal: '<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="3"/><path d="M8 16l-2 6 6-2 6 2-2-6"/>',
+    morgue: 'M8 2h8l4 7-3 13H7L4 9zM12 7v8M9 10h6',
+    altar: 'M3 21h18M6 21v-6h12v6M4 15h16M12 11c-3-2-1-4 0-8 1 4 3 6 0 8z',
+    camp: 'M12 4 3 20h18zM12 4l-2-2M12 4l2-2M12 11l-4 9M12 11l4 9',
+    train: 'M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10',
+    map: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
+    prestige: '<circle cx="12" cy="12" r="9"/><path d="M12 3l-2 6 4 3-3 4 1 5M3 12h5M16 12h5"/>',
     /* Arayüz */
     sound: SPEAKER + 'M16 9a4 4 0 0 1 0 6M18.5 6a8.5 8.5 0 0 1 0 12',
     mute: SPEAKER + 'M16 9l5 6M21 9l-5 6',
@@ -122,7 +133,13 @@
     r_hourglass: 'M5 3h14M5 21h14M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4M12 9V6M10.5 7.5 12 6l1.5 1.5',
     r_eraser: 'M13 4l7 7-9 9H7l-4-4zM8 9l7 7M11 20h10',
     r_namelesssword: 'M12 2l2 3v10h-4V5zM6 15h12M12 15v5M10 20h4M12 6v6',
-    r_offbutton: '<circle cx="12" cy="13" r="8"/><path d="M12 3v9"/>'
+    r_offbutton: '<circle cx="12" cy="13" r="8"/><path d="M12 3v9"/>',
+    r_inkwell: 'M6 10h12l2 11H4zM9 10V6h6v4M13 6l6-4M8 15h8',
+    r_toetag: '<path d="M8 7h8l3 4v10H5V11zM12 7c0-3 4-2 4-5M8 15h8M8 18h5"/><circle cx="12" cy="10.5" r="1"/>',
+    r_doorlesskey: '<circle cx="8" cy="8" r="5"/><path d="M11.5 11.5 21 21M17 17l3-3M14 14l2-2M8 6.5v3"/>',
+    r_starash: 'M12 2l2 6 6-1-4 5 2 3M12 2l-2 6-6-1 4 5-2 3M3 19c3-3 6 1 9-1s6-1 9 1M6 22h12',
+    r_wheelspoke: 'M4 20 14 10M16 8l4-4M12 9l3 1 0 3M20 12a8 8 0 0 1-8 8M12 4a8 8 0 0 0-8 8M3 21l3-1-2-2z',
+    r_emptyglove: 'M7 21h9v-5l3-5-2-2-3 3V4h-2v6M12 10V3h-2v7M10 10V5H8v8l-3-2-1 2 3 4zM7 18h9'
   };
 
   const draw = (body) => (body[0] === '<' ? body : '<path d="' + body + '"/>');

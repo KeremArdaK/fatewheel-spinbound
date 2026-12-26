@@ -1,4 +1,4 @@
-/* ui.js — v2.1
+/* ui.js — v3.1
  * DOM, animasyon, localStorage ve JSON yedekleme. Oyun kuralı içermez. */
 (function (PI) {
   'use strict';
@@ -29,7 +29,11 @@
   function setBox(box, html) {
     if (lastHTML.get(box) === html) return;
     lastHTML.set(box, html);
+    /* Odak yeniden çizilen kutudaysa aynı veri özniteliklerini taşıyan öğeye geri verilir. */
+    const held = box.contains(document.activeElement) && [...document.activeElement.attributes].filter((a) => a.name.startsWith('data-')).map((a) => '[' + a.name + '="' + CSS.escape(a.value) + '"]').join('');
     box.innerHTML = html;
+    const same = held && box.querySelector(held);
+    if (same) same.focus({ preventScroll: true });
   }
   const setHTML = (id, html) => setBox($(id), html);
 
@@ -64,7 +68,9 @@
       endless: M.rankRuns(list(raw.endless).filter((e) => e && Number.isFinite(e.stage))
         .map((e) => ({ name: text(e.name), race: text(e.race), stage: e.stage, foe: text(e.foe), date: Number(e.date) || 0, forged: e.forged === true || e.godMode === true, godMode: e.godMode === true }))),
       adventure: M.sanitizeAdventure(raw.adventure),
+      chronicle: M.sanitizeChronicle(raw.chronicle),
       settings: {
+        mode: raw.settings && raw.settings.mode === 'chronicle' ? 'chronicle' : 'free',
         speed: [0, 1, 2].includes(raw.settings && raw.settings.speed) ? raw.settings.speed : 1,
         lang: raw.settings && raw.settings.lang === 'en' ? 'en' : 'tr',
         sound: !(raw.settings && raw.settings.sound === false)
@@ -100,6 +106,11 @@
   }
 
   const state = load();
+  const chron = state.chronicle;
+  const inChronicle = () => state.settings.mode === 'chronicle';
+  /* Kadrolar ayrıdır; bağlantılar ve kartlar karakteri nerede olursa olsun bulur. */
+  const findChar = (id) => [state.roster, chron.roster, chron.morgue].flat().find((x) => x.id === id);
+  const peersOf = (c) => (chron.roster.includes(c) ? chron.roster : state.roster);
 
   function exportSave() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
@@ -142,7 +153,7 @@
   const percent = (factor) => (factor > 1 ? '+' : '−') + pct(Math.round(Math.abs(factor - 1) * 100));
 
   /* Yadigârların kendi çizimi vardır; soy gücü ailesinin, diğerleri türünün simgesini taşır. */
-  const kindIcon = (kind, item) => (kind === 'relic' ? item.id : kind === 'lineage' ? item.family : kind);
+  const kindIcon = (kind, item) => (kind === 'relic' ? item.id : kind === 'lineage' ? item.family : kind === 'race' ? 'lineage' : kind);
 
   function tipContent(tip) {
     const [kind, id, x, y] = tip.split(':');
@@ -190,6 +201,12 @@
         lines: G.STAT_IDS.map((stat) => T('sp.share', { stat: D.stats[stat].name, n: fmt(breakdown[stat]) })),
         note: next ? T('sp.next', { ad: nameOf('spClass', next.id), n: next.min - sp }) : T('sp.top')
       };
+    }
+    if (kind === 'stage') {
+      const n = Number(id);
+      const { stage } = M.STAGES[n - 1];
+      const lines = unlockGroups(n).map((g) => T('unlock.' + g.kind) + ': ' + g.text);
+      return { label: T('chron.stage', { kod: stageCode(n) }), icon: stage.isBoss ? 'boss' : 'lock', title: M.say(stage.title), color: stage.isBoss ? '#c43b35' : '', lines: lines.length ? lines : [T('story.noUnlocks')] };
     }
     const item = G.get(kind, id);
     const rarity = item.rarity && G.get('rarity', item.rarity);
@@ -287,7 +304,7 @@
   /* toUpperCase: nadirlik adları Türkçede de İngilizcedir, "EPİC" olmasın */
   const stamp = (text, cls) => '<span class="stamp' + (cls ? ' ' + cls : '') + '">' + esc(text.toUpperCase()) + '</span>';
   /* Çarktan doğmayan karakterin damgası; çark karakterinde boştur. */
-  const originStamp = (c, cls) => (c.godMode ? stamp(T('stamp.god'), 'god ' + cls) : c.forged ? stamp(T('stamp.forged'), 'forged ' + cls) : '');
+  const originStamp = (c, cls) => (c.originMode === 'chronicle' ? stamp(T('stamp.chronicle'), 'chronicle ' + cls) : c.godMode ? stamp(T('stamp.god'), 'god ' + cls) : c.forged ? stamp(T('stamp.forged'), 'forged ' + cls) : '');
   const classTag = (id) => '<span class="sp-class" style="--c:' + G.get('spClass', id).color + '">[' + esc(nameOf('spClass', id)) + ']</span>';
   const spBadge = (stats) => '<span class="sp"' + tipFocus('sp:' + G.STAT_IDS.map((id) => stats[id]).join(':')) + '>SP <b>' + fmt(G.calcSP(stats).sp) + '</b> ' + classTag(G.classOf(stats).id) + '</span>';
   const kindLine = (c) => esc(nameOf('race', c.race)) + ' · ' + esc(nameOf('arch', c.arch));
@@ -349,6 +366,16 @@
     }).join('') + '</section>';
   }
 
+  /* Kronik kahramanının seviyesi ve morg kaydı */
+  function levelText(c) {
+    const level = M.levelOf(c.xp);
+    return T('chron.level', { n: level, xp: c.xp - M.xpFor(level), next: M.xpFor(level + 1) - M.xpFor(level) });
+  }
+  const levelLine = (c) => (c.originMode === 'chronicle' ? '<span class="level">' + levelText(c) + '</span>' : '');
+  const deathLine = (c) => (c.sacrificedTo ? T('death.sacrificed', { ad: esc(c.sacrificedTo), date: dateText(c.diedAt) })
+    : T(c.inCamp ? 'death.camp' : 'death.line', { kod: c.inCamp ? '' : stageCode(c.diedAtStage), zone: c.inCamp ? esc(M.say(M.zoneOf(c.inCamp).name)) : '', ad: esc(M.say(c.killedBy)), date: dateText(c.diedAt) }));
+  const deathStamp = (c, cls) => (c.diedAt ? stamp(T(c.sacrificedTo ? 'stamp.sacrificed' : 'autopsy.stamp'), 'dead' + (cls || '')) : '');
+
   /* Hikâye, belge formatının kılığında çizilir. Formatı olmayan eski hikâyeler sade kalır. */
   function backstoryHTML(c) {
     const f = G.formatOf(c.lore.format);
@@ -363,7 +390,7 @@
   function relationsHTML(c) {
     if (!c.lore.relations.length) return '';
     return '<section class="relations"><h4>' + icon('bond') + ' ' + T('rel.title') + '</h4>' + c.lore.relations.map((r) => {
-      const target = state.roster.find((x) => x.id === r.targetId);
+      const target = findChar(r.targetId);
       return '<div><span class="tag bond">' + esc(r.kind) + '</span> ' +
         (target ? '<button type="button" class="link" data-rel="' + esc(target.id) + '">' + esc(target.name) + '</button>' : '<b title="' + T('rel.gone') + '">' + esc(r.targetName) + '</b>') +
         '<p>' + esc(r.text) + '</p></div>';
@@ -377,13 +404,14 @@
     const r = rarityOf(c);
     const talents = [c.talent, c.talent2].concat(c.extraTalents || []).filter(Boolean).map((id) => trait('talent', id)).join('');
     const rec = c.record;
-    return '<article class="card" style="--rarity:' + r.color + '">' + fileStrip(fileNo(c), originStamp(c, '') + stamp(nameOf('rarity', r.id))) +
+    return '<article class="card" style="--rarity:' + r.color + '">' + fileStrip(fileNo(c), deathStamp(c) + originStamp(c, '') + purifiedStamp(c) + stamp(nameOf('rarity', r.id))) +
       '<header>' + avatar(c, 112) + '<div>' + bossBadge(c) + '<h3>' + esc(c.name) + '</h3><p class="title">“' + esc(c.title) + '”</p>' +
-      '<p class="kind">' + kindLine(c) + ' ' + elementChip(c.element) + (c.scale ? ' <span class="chip">' + T('card.power', { n: fmt(c.scale) }) + '</span>' : '') + '</p>' + spBadge(c.stats) + '</div></header>' +
+      '<p class="kind">' + kindLine(c) + ' ' + elementChip(c.element) + (c.scale ? ' <span class="chip">' + T('card.power', { n: fmt(c.scale) }) + '</span>' : '') + '</p>' + spBadge(c.stats) + ' ' + levelLine(c) + '</div></header>' +
+      (c.diedAt ? '<p class="death-line">' + deathLine(c) + '</p>' : '') +
       '<p class="race-desc">' + esc(itemText('race', G.get('race', c.race), 'desc')) + '</p>' +
       '<div class="stat-list">' + statRows(c.stats) + '</div>' +
       synergyBlock(c) +
-      '<div class="traits">' + talents + lineageTrait(c) + relicTrait(c) + trait('weakness', c.weakness) + trait('chaos', c.chaos, chaosNote(c)) + '</div>' +
+      '<div class="traits">' + talents + lineageTrait(c) + relicTrait(c) + (c.weakness === null && c.originMode === 'chronicle' ? '' : trait('weakness', c.weakness)) + trait('chaos', c.chaos, chaosNote(c)) + '</div>' +
       '<dl class="lore">' + LORE_FIELDS.filter((k) => c.lore[k]).map((k) => '<div><dt>' + T('lore.' + k) + '</dt><dd>' + esc(c.lore[k]) + '</dd></div>').join('') + '</dl>' +
       backstoryHTML(c) + relationsHTML(c) +
       '<footer>' + (editable ? '<span>' + T('card.record', rec) + '</span>' : '') +
@@ -441,7 +469,7 @@
     box.innerHTML = cardHTML(c, !!onSave);
     box.querySelector('[data-act="copy"]').addEventListener('click', () => copyCode(c));
     box.querySelectorAll('[data-rel]').forEach((b) => b.addEventListener('click', () => {
-      const target = state.roster.find((x) => x.id === b.dataset.rel);
+      const target = findChar(b.dataset.rel);
       if (target) openCard(target, $('modalBody').contains(box)); else toast(T('rel.goneToast'));
     }));
     if (!onSave) return;
@@ -449,7 +477,7 @@
     box.querySelector('[data-act="remix"]').addEventListener('click', () => remix(c));
     box.querySelector('[data-act="reroll"]').addEventListener('click', () => {
       const format = box.querySelector('[data-act="format"]').value;
-      G.rerollLore(c, state.roster, format);
+      G.rerollLore(c, peersOf(c), format);
       onSave();
       mountCard(box, c, onSave);
       box.querySelector('[data-act="format"]').value = format;
@@ -503,8 +531,8 @@
   function openCard(c, linked) {
     if (linked && modalCard) trail.push(modalCard);
     modalCard = c;
-    const inRoster = state.roster.includes(c);
-    mountCard($('modalBody'), c, inRoster ? () => { save(); renderRoster(); renderBracket(); } : null);
+    const owned = state.roster.includes(c) || chron.roster.includes(c);
+    mountCard($('modalBody'), c, owned ? () => { save(); renderRoster(); renderBracket(); renderStory(); } : null);
     showModal('card.title');
   }
 
@@ -522,6 +550,9 @@
   let rolls = [];
   let created = null; /* tamamlanmış, henüz kaydedilmemiş olabilecek karakter */
   let spinning = false;
+  let pool = null; /* Kronik'te bu adayın açık havuzu (G.computeUnlocks), Serbest Çark'ta null */
+  const parked = { free: null, chronicle: null }; /* öbür moda geçilince bekleyen masa */
+  const openLayers = () => G.layersFor(draft).filter((layer) => !G.lockedUntil(layer.id, pool));
   let wheelNow = null; /* çarkta duran katman: { layerId, options } */
   let wheelText = null; /* çarkın başlığını ve sonucunu aktif dilde veren işlev: [başlık, renk, sonuç] */
 
@@ -683,10 +714,13 @@
   }
 
   function renderLayers() {
-    $('layerList').innerHTML = G.layersFor(draft).map((layer, i) => {
+    const open = openLayers().map((layer) => layer.id);
+    $('layerList').innerHTML = G.layersFor(draft).map((layer, row) => {
+      const i = open.indexOf(layer.id);
       const r = rolls[i];
-      const no = '<i>' + String(i + 1).padStart(2, '0') + '.</i>';
+      const no = '<i>' + String(row + 1).padStart(2, '0') + '.</i>';
       const label = '<span' + (layer.color ? ' class="family" style="color:' + layer.color + '"' : '') + '>' + esc(layer.name) + '</span>';
+      if (i < 0) return '<li class="locked">' + no + label + '<b>' + T('lock.until', { kod: stageCode(G.lockedUntil(layer.id, pool)) }) + '</b></li>';
       if (!r) return '<li class="' + (i === rolls.length ? 'next' : '') + '">' + no + label + '<b>—</b></li>';
       const color = r.choice.rarity ? ' class="rarity" style="--rarity:' + G.get('rarity', r.choice.rarity).color + '"' : '';
       const bend = r.influence > 1.15 ? '<em class="up">▲ x' + dec(r.influence, 1) + '</em>' : r.influence < 0.87 ? '<em class="down">▼ x' + dec(r.influence, 2) + '</em>' : '';
@@ -698,7 +732,9 @@
     draft = {};
     rolls = [];
     created = null;
+    pool = inChronicle() ? G.computeUnlocks(chron.cleared) : null;
     renderSaveButton();
+    renderMode();
     renderDraft();
     redraws.set($('draftCard'), renderDraft);
     prepareWheel();
@@ -707,10 +743,10 @@
   function renderDraft() { $('draftCard').innerHTML = draftHTML(draft); }
 
   function renderSaveButton() {
-    const saved = state.roster.includes(created);
+    const saved = !inChronicle() && state.roster.includes(created);
     $('btnSave').hidden = !created;
     $('btnSave').disabled = saved;
-    $('btnSave').textContent = T(saved ? 'card.saved' : 'card.save');
+    $('btnSave').textContent = T(inChronicle() ? 'chron.toStory' : saved ? 'card.saved' : 'card.save');
   }
 
   function renderWheelText() {
@@ -727,52 +763,116 @@
   /* index sırasındaki katmanın başlığı; result: sonuç satırını aktif dilde veren işlev */
   function setWheelLayer(index, result) {
     const d = draft;
+    const open = pool;
     setWheelText(() => {
-      const layer = G.layersFor(d)[index];
+      const layer = G.layersFor(d).filter((l) => !G.lockedUntil(l.id, open))[index];
       return [layer.name, layer.color, result(layer.name)];
     });
   }
 
   function prepareWheel() {
-    const layer = G.layersFor(draft)[rolls.length];
+    const layer = openLayers()[rolls.length];
     renderLayers();
     if (!layer) return;
     setWheelLayer(rolls.length, () => T('wheel.idle'));
-    drawWheel(layer.id, G.optionsFor(layer.id, draft));
+    drawWheel(layer.id, G.optionsFor(layer.id, draft, pool));
   }
 
   function finishDraft() {
-    created = G.finalize(draft, state.roster);
+    created = G.finalize(draft, inChronicle() ? chron.roster : state.roster, pool);
+    if (inChronicle()) {
+      M.enlist(chron, created); /* bedeli ödenen aday hemen kayda geçer */
+      save();
+      renderStory();
+      toast(T('toast.enlisted', { ad: created.name }));
+    }
+    presentCreated();
+    if (created.synergies.length) A.rare('legendary');
+    if (created.synergies.length) toast(T('toast.synergy', { ad: created.synergies.map((id) => nameOf('synergy', id)).join(' + ') }), true);
+  }
+
+  function presentCreated() {
     const c = created;
     const announce = () => setWheelText(() => [T('wheel.sealed'), '', c.name + ', ' + c.title]);
     mountCard($('draftCard'), c, () => {
       announce();
-      if (state.roster.includes(c)) { save(); renderRoster(); renderBracket(); }
+      if (findChar(c.id) === c) { save(); renderRoster(); renderBracket(); renderStory(); }
     });
     announce();
     renderSaveButton();
-    if (c.synergies.length) A.rare('legendary');
-    if (c.synergies.length) toast(T('toast.synergy', { ad: c.synergies.map((id) => nameOf('synergy', id)).join(' + ') }), true);
+    renderMode();
+  }
+
+  /* Yeni bir adaya başlar. Kronik'te bedel burada, aday başına bir kez alınır; Mühür yetmezse false döner. */
+  function beginDraft() {
+    if (created) resetDraft();
+    if (!inChronicle() || rolls.length) return true;
+    if (!M.payForSpin(chron)) { toast(T('toast.noSeals', { n: M.spinCost(chron), have: chron.seals })); return false; }
+    save();
+    resetDraft(); /* havuz, bedelin ödendiği andaki kilitlere göre sabitlenir */
+    renderStory();
+    return true;
   }
 
   function setSpinning(on) {
     spinning = on;
-    ['btnSpin', 'btnAutoSpin', 'btnQuick'].forEach((id) => { $(id).disabled = on; });
+    renderMode();
+  }
+
+  /* Mod anahtarı, kasa bilgisi ve çark düğmeleri. Bedel yalnızca yeni bir aday başlayacaksa yazar. */
+  function renderMode() {
+    const cost = inChronicle() && (!rolls.length || created) ? M.spinCost(chron) : null;
+    const price = (n) => (n ? T('chron.cost', { n }) : T('chron.free'));
+    document.querySelectorAll('[data-mode]').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.mode === state.settings.mode);
+      b.disabled = spinning;
+    });
+    $('benchTabs').hidden = inChronicle();
+    setHTML('modeInfo', inChronicle() ? T('mode.chronInfo', { n: fmt(chron.seals), live: chron.roster.length, cost: price(M.spinCost(chron)) }) : T('mode.freeInfo'));
+    [['btnSpin', 'btn.spin'], ['btnAutoSpin', 'btn.spinAll'], ['btnQuick', 'btn.quick']].forEach(([id, key]) => {
+      setHTML(id, T(key) + (cost === null ? '' : ' <span class="cost">' + price(cost) + '</span>'));
+      $(id).disabled = spinning || cost > chron.seals;
+    });
+  }
+
+  /* Her modun masası ayrı durur: yarım taslak ve çıkan aday, geri dönünce yerindedir. */
+  function setMode(mode) {
+    if (mode === state.settings.mode) return true;
+    if (spinning) { toast(T('toast.wheelBusy')); return false; }
+    parked[state.settings.mode] = { draft, rolls, created, pool };
+    state.settings.mode = mode;
+    save();
+    if (inChronicle()) openBench('wheel');
+    const back = parked[mode];
+    if (!back || !back.rolls.length) { resetDraft(); return true; }
+    ({ draft, rolls, created, pool } = back);
+    if (created) {
+      const last = rolls[rolls.length - 1];
+      renderLayers();
+      drawWheel(last.layerId, last.options);
+      presentCreated();
+    } else {
+      renderSaveButton();
+      renderDraft();
+      redraws.set($('draftCard'), renderDraft);
+      prepareWheel();
+      renderMode();
+    }
+    return true;
   }
 
   async function spin(all) {
-    if (spinning) return;
-    if (created) resetDraft();
+    if (spinning || !beginDraft()) return;
     setSpinning(true);
     let left;
     do {
-      const layers = G.layersFor(draft);
+      const layers = openLayers();
       const index = rolls.length;
       const layer = layers[index];
-      const roll = G.rollLayer(layer.id, draft);
+      const roll = G.rollLayer(layer.id, draft, pool);
       setWheelLayer(index, () => '…');
       await animateWheel(roll, all ? 1100 : 2600);
-      G.applyLayer(draft, roll);
+      G.applyLayer(draft, roll, pool);
       rolls.push(roll);
       setWheelLayer(index, (name) => name + ': ' + G.choiceName(layer.id, roll.choice.id));
       renderLayers();
@@ -787,11 +887,11 @@
   }
 
   function quickGenerate() {
-    if (spinning) return;
-    resetDraft();
-    G.layersFor(draft).forEach((layer) => {
-      const roll = G.rollLayer(layer.id, draft);
-      G.applyLayer(draft, roll);
+    if (spinning || !beginDraft()) return;
+    if (!inChronicle()) resetDraft(); /* Kronik'te bedeli ödenmiş yarım taslak atılmaz, kaldığı yerden tamamlanır */
+    openLayers().slice(rolls.length).forEach((layer) => {
+      const roll = G.rollLayer(layer.id, draft, pool);
+      G.applyLayer(draft, roll, pool);
       rolls.push(roll);
     });
     renderLayers();
@@ -801,6 +901,14 @@
   }
 
   function saveCreated() {
+    if (created && inChronicle()) {
+      if (chron.roster.includes(created)) chron.activeId = created.id;
+      save();
+      renderStory();
+      openTab('story');
+      window.scrollTo(0, 0);
+      return;
+    }
     if (!created || state.roster.includes(created)) return;
     state.roster.push(created);
     save();
@@ -828,7 +936,9 @@
   }
 
   function remix(c) {
+    if (inChronicle() && spinning) { toast(T('toast.wheelBusy')); return; }
     if (forge.touched && !forge.saved && !confirm(T('ask.forge'))) return;
+    setMode('free'); /* Atölye, Serbest Çark'ın masasıdır */
     if ($('modal').open) $('modal').close();
     startForge(c);
     openTab('create');
@@ -1135,8 +1245,15 @@
         await sleep((EVENT_MS[events[i].type] || 380) / state.settings.speed);
       }
     }
+    /* Av kampı savaşı kendi süresiyle oynatır: tek bir anı gösterir. */
+    function frame(ev) {
+      painted = ev;
+      paint(0, ev);
+      paint(1, ev);
+      flash(ev);
+    }
     clearLog();
-    return { show, play, redraw, skip() { skip = true; } };
+    return { show, play, frame, redraw, skip() { skip = true; } };
   }
 
   /* Savaşlar arası bekleme. "Zaman İvmesi" evrimi kısaltır, 120 ms'nin altına inmez. */
@@ -1562,6 +1679,620 @@
     renderAdventure();
   }
 
+  /* ================================================================ LONCA KRONİĞİ */
+  let arenaStory;
+  let storyBusy = false;
+  let storyStage = Math.min(chron.cleared + 1, M.STAGES.length); /* seçili aşama, 1–96 */
+
+  const chapterOf = (n) => Math.ceil(n / 8);
+  const stageCode = (n) => M.STAGES[n - 1].chapter.code + '-' + M.STAGES[n - 1].stage.stageNum;
+
+  /* Kilit kimliğinin görünen adı ve varsa açıklama kutusu */
+  function unlockItem(kind, id) {
+    if (kind === 'cap') return { name: nameOf('spClass', id) };
+    if (kind === 'flag') return { name: T('flag.' + id), mark: id };
+    const item = G.get(kind, id);
+    return { name: nameOf(kind, id), tip: item.desc || kind === 'element' ? kind + ':' + id : '', mark: kind === 'element' || kind === 'relic' || kind === 'family' ? id : '' };
+  }
+
+  /* Aşamanın açtığı kilitleri türe göre toplar; zaten açık olanlar sayılmaz. text: kısa özet; dörtten kalabalık gruplarda sayı yazar. */
+  function unlockGroups(n) {
+    const groups = [];
+    const before = G.computeUnlocks(n - 1);
+    M.STAGES[n - 1].stage.unlocks.map(G.expandUnlock).forEach(({ kind, group, ids }) => {
+      let g = groups.find((x) => x.kind === kind && x.group === group);
+      if (!g) groups.push(g = { kind, group, ids: [] });
+      g.ids.push(...ids.filter((id) => !before[kind] || kind === 'cap' || !before[kind].has(id)));
+    });
+    groups.forEach((g) => {
+      g.text = g.ids.length > 4 ? T('unlock.many', { grup: g.group ? nameOf('rarity', g.group) : '', n: g.ids.length }).trim() : g.ids.map((id) => unlockItem(g.kind, id).name).join(', ');
+    });
+    return groups;
+  }
+
+  /* full: her öğe ayrı etiket (mühür tutanağı); değilse grup başına tek satır özet */
+  const unlocksHTML = (n, full) => '<dl class="unlocks">' + unlockGroups(n).map((g) => '<div><dt>' + T('unlock.' + g.kind) + '</dt><dd>' +
+    (full || g.ids.length <= 4 ? g.ids.map((id) => {
+      const u = unlockItem(g.kind, id);
+      return '<span class="tag"' + (u.tip ? tipFocus(u.tip) : '') + '>' + (u.mark ? icon(u.mark) + ' ' : '') + esc(u.name) + '</span>';
+    }).join('') : '<span class="tag">' + esc(g.text) + '</span>') + '</dd></div>').join('') + '</dl>';
+
+  /* Savaş oynarken yeniden çizilmez: sonuç kayda çoktan geçmiştir, ekran onu erken söylemesin. */
+  function renderStory() {
+    if (storyBusy) return;
+    drawStory();
+  }
+
+  const STORY_TABS = { quest: drawQuest, camp: drawCamp, train: drawTrain, altar: drawAltar, morgue: drawMorgue };
+
+  function drawStory() {
+    const total = M.STAGES.length;
+    setHTML('storyLedger', '<div class="tiles">' + tile(T('story.seals'), fmt(chron.seals)) + tile(T('story.progress'), chron.cleared + ' / ' + total) +
+      tile(T('story.live'), chron.roster.length) + tile(T('story.dead'), chron.morgue.length) + '</div>' +
+      (chron.cleared === total ? stamp(T('story.prestige'), 'forged') : ''));
+    document.querySelectorAll('[data-story]').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.story === storyTab);
+      b.disabled = storyBusy; /* savaş oynarken öbür masalar sonucu erken söylemesin */
+      $('story-' + b.dataset.story).hidden = b.dataset.story !== storyTab;
+    });
+    setHTML('morgueCount', chron.morgue.length);
+    STORY_TABS[storyTab]();
+  }
+
+  function drawQuest() {
+    const current = chapterOf(storyStage);
+    setHTML('chapterList', PI.storyData.chapters.map((ch, i) => {
+      const done = Math.max(0, Math.min(8, chron.cleared - i * 8));
+      const status = done === 8 ? 'done' : chron.cleared >= i * 8 ? 'open' : 'locked';
+      return '<li><button type="button" class="' + status + '" data-chapter="' + (i + 1) + '"' + (i + 1 === current ? ' aria-current="true"' : '') + '><i>' + ch.code + '</i><span><b>' + esc(M.say(ch.title)) + '</b><small>' +
+        T('story.target', { a: ch.spRange[0], b: ch.spRange[1] }) + '</small></span><small class="chapter-state">' +
+        (status === 'done' ? icon('seal') + ' ' + T('story.sealed') : status === 'open' ? T('story.open', { n: done }) : icon('lock')) + '</small></button></li>';
+    }).join(''));
+
+    drawChapter(M.STAGES[storyStage - 1].chapter, storyStage);
+    drawHeroes();
+  }
+
+  function drawMorgue() {
+    setHTML('morgueList', chron.morgue.map((c) => '<li>' + avatar(c, 40) + '<div><b>' + esc(c.name) + '</b> <small>SP ' + fmt(G.calcSP(c.stats).sp) + '</small> ' + deathStamp(c, ' mini-stamp') + '<small>' + deathLine(c) + '</small></div><button type="button" class="small" data-grave="' + esc(c.id) + '">' + T('roster.open') + '</button></li>').join('') ||
+      '<li class="muted">' + T('morgue.empty') + '</li>');
+  }
+
+  const DANGER = [[0.85, 'low'], [0.6, 'even'], [0.3, 'high'], [0, 'deadly']];
+  let odds = { key: '', level: '' }; /* son tahmin; aynı kahraman ve aşama için yeniden denenmez */
+  function dangerOf(hero, n) {
+    const key = kitKey(hero) + n;
+    if (odds.key !== key) {
+      const rate = M.storyOdds(hero, n);
+      odds = { key, level: DANGER.find(([min]) => rate >= min)[1] };
+    }
+    return odds.level;
+  }
+
+  function intelHTML(n) {
+    const { stage } = M.STAGES[n - 1];
+    if (n > chron.cleared + 1) return '<p class="muted">' + T('story.noIntel', { n: stage.enemy.sp }) + '</p>';
+    const foe = M.storyFoe(n);
+    const hero = M.activeHero(chron);
+    const level = hero && dangerOf(hero, n);
+    return '<div class="intel" style="--rarity:' + rarityOf(foe).color + '"><div class="f-head">' + avatar(foe, 72) + '<div><small class="rarity">' + nameOf('rarity', foe.rarity) + '</small><b>' + esc(foe.name) + '</b><span class="title">“' + esc(foe.title) + '”</span><small>' + kindLine(foe) + '</small></div></div>' +
+      '<div class="f-sp">' + spBadge(foe.stats) + '</div><div class="f-chips">' + bossBadge(foe) + elementChip(foe.element) + traitTags(foe) + '</div>' +
+      (level ? '<p class="danger-line ' + level + '">' + icon('warn') + ' <b>' + T('danger.' + level) + '</b> <small>' + T('danger.note', { ad: esc(hero.name) }) + '</small></p>' : '') + '</div>';
+  }
+
+  function drawChapter(ch, n) {
+    const { stage } = M.STAGES[n - 1];
+    const first = (ch.id - 1) * 8 + 1;
+    const finished = chron.cleared >= ch.id * 8;
+    const reward = M.stageReward(chron, n);
+    const cleared = n <= chron.cleared;
+    setHTML('chapterView', '<div class="file-strip"><span class="file-no">' + T('story.chapter') + ' ' + ch.code + '</span>' + (finished ? stamp(T('story.sealed'), 'forged') : '') + '</div>' +
+      '<h2>' + esc(M.say(ch.title)) + '</h2><p class="muted">' + esc(M.say(ch.subtitle)) + ' · ' + T('story.target', { a: ch.spRange[0], b: ch.spRange[1] }) + '</p>' +
+      '<p class="briefing">' + esc(M.say(ch.intro)) + '</p>' + (finished ? '<p class="briefing outro">' + esc(M.say(ch.outro)) + '</p>' : '') +
+      '<ol class="path" aria-label="' + T('story.path') + '">' + ch.stages.map((s, i) => {
+        const id = first + i;
+        const status = id <= chron.cleared ? 'done' : id === chron.cleared + 1 ? 'next' : 'locked';
+        return '<li class="' + status + (s.isBoss ? ' boss' : '') + '"><button type="button" data-stage="' + id + '" aria-pressed="' + (id === n) + '" aria-label="' + esc(T('chron.stage', { kod: stageCode(id) }) + ': ' + M.say(s.title)) + '"' + tipAttr('stage:' + id) + '>' + (s.isBoss ? icon('boss') : s.stageNum) + '</button>' +
+          (s.unlocks.length ? '<span class="path-lock">' + icon(status === 'done' ? 'seal' : 'lock') + '</span>' : '') + '</li>';
+      }).join('') + '</ol>' +
+      '<h3>' + T('chron.stage', { kod: stageCode(n) }) + ' · ' + esc(M.say(stage.title)) + '</h3><p class="briefing">' + esc(M.say(stage.briefing)) + '</p>' +
+      '<div class="stage-sheet"><section><h4>' + T('story.intel') + '</h4>' + intelHTML(n) + '</section><section><h4>' + T(cleared ? 'story.unlocked' : 'story.unlocks') + '</h4>' +
+      (stage.unlocks.length ? unlocksHTML(n) : '<p class="muted">' + T('story.noUnlocks') + '</p>') +
+      '<p class="reward">' + T('story.reward', reward) + (cleared ? ' <small>' + T('story.replay') + '</small>' : '') + '</p></section></div>' +
+      '<div class="actions"><button type="button" class="primary" data-act="enter"' + (storyBusy || !M.canEnter(chron, n) ? ' disabled' : '') + '>' + T(storyBusy ? 'story.fighting' : 'story.enter') + '</button></div><p class="hint">' + T('story.risk') + '</p>');
+  }
+
+  function drawHeroes() {
+    const hero = M.activeHero(chron);
+    const off = storyBusy ? ' disabled' : '';
+    const row = (c) => '<article class="mini" style="--rarity:' + rarityOf(c).color + '" data-hero="' + esc(c.id) + '"><div class="f-head">' + avatar(c) + '<div><small class="rarity">' + nameOf('rarity', c.rarity) + '</small><b>' + esc(c.name) + '</b><small>' + kindLine(c) + '</small></div></div>' +
+      '<div class="f-sp">' + spBadge(c.stats) + levelLine(c) + '</div>' + (c === hero ? '<div class="f-chips">' + elementChip(c.element) + traitTags(c) + '</div><ul class="f-tiers">' + tierItems(c.stats, tipAttr) + '</ul>' : '') +
+      '<div class="mini-actions"><button type="button" class="small" data-act="pick" aria-pressed="' + (c === hero) + '"' + (c === hero ? ' disabled' : off) + '>' + T(c === hero ? 'story.picked' : 'story.pick') + '</button><button type="button" class="small" data-act="open">' + T('roster.open') + '</button><button type="button" class="small" data-act="copyFree">' + T('story.copyFree') + '</button></div></article>';
+    const others = chron.roster.filter((c) => c !== hero);
+    const cost = M.spinCost(chron);
+    setHTML('storyHero', hero ? row(hero) : noHeroHTML());
+    const recruit = '<button type="button" data-act="recruit">' + T('story.recruit') + ' <span class="cost">' + T('chron.cost', { n: cost }) + '</span></button>';
+    setHTML('storyRoster', !hero ? '' : !others.length ? recruit : '<div class="panel-head"><h2>' + T('story.others') + '</h2>' + recruit + '</div><div class="roster-grid">' + others.map(row).join('') + '</div>');
+  }
+
+  /* Kronik çarkına götürür */
+  function goRecruit() {
+    if (!setMode('chronicle')) return;
+    if ($('modal').open) $('modal').close();
+    openTab('create');
+    window.scrollTo(0, 0);
+  }
+
+  function selectStage(n) {
+    storyStage = n;
+    renderStory();
+  }
+
+  function onHeroClick(ev) {
+    const act = ev.target.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'recruit') { goRecruit(); return; }
+    const c = findChar(act.closest('[data-hero]').dataset.hero);
+    if (act.dataset.act === 'open') openCard(c);
+    if (act.dataset.act === 'pick' && !storyBusy) {
+      chron.activeId = c.id;
+      save();
+      renderStory();
+    }
+    if (act.dataset.act === 'copyFree') {
+      /* Kopya ayrı bir karakterdir; Serbest Kadro'dan Kronik'e dönüş yolu yoktur. */
+      state.roster.push(Object.assign(JSON.parse(JSON.stringify(c)), { id: G.newId(), createdAt: Date.now(), record: { w: 0, l: 0, goat: 0, endless: 0 } }));
+      save();
+      renderRoster();
+      toast(T('toast.copiedFree', { ad: c.name }));
+    }
+  }
+
+  async function enterStage() {
+    const n = storyStage;
+    const hero = M.activeHero(chron);
+    if (storyBusy || !M.canEnter(chron, n)) return;
+    storyBusy = true;
+    drawStory();
+    const foe = M.storyFoe(n);
+    const fighter = JSON.parse(JSON.stringify(hero)); /* savaş bittiğinde kahraman seviye atlamış olabilir, arena eski hâlini gösterir */
+    const result = PI.combat.simulate(fighter, foe);
+    const out = M.resolveStory(chron, hero, n, result.winner === 0);
+    save(); /* sonuç animasyondan önce yazılır: sekmeyi kapatmak ölümü geri almaz */
+    $('arenaStory').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest' });
+    await arenaStory.play(fighter, foe, result);
+    storyBusy = false;
+    if (out.first && n === storyStage && n < M.STAGES.length) storyStage = n + 1;
+    drawStory();
+    renderMode();
+    A.stamp();
+    if (!out.won) { A.rebirth(); showDeath(hero, out.seals); return; }
+    const report = () => T('story.won', { ad: hero.name, seals: out.seals, xp: out.xp }) + (out.levels ? ' ' + T('story.levelUp', { n: M.levelOf(hero.xp), sp: G.calcSP(hero.stats).sp }) : '');
+    if (out.unlocks.length) { A.rare('mythic'); showSeal(n, report); } else toast(report());
+  }
+
+  /* Aktif dilde kurulan bir raporu modalda açar */
+  function openReport(labelKey, html, onClick) {
+    const draw = () => { $('modalBody').className = ''; $('modalBody').innerHTML = html(); };
+    trail.length = 0;
+    modalCard = null;
+    draw();
+    $('modalBody').onclick = (ev) => {
+      const b = ev.target.closest('[data-report]');
+      if (b) onClick(b.dataset.report);
+    };
+    redraws.set($('modalBody'), draw);
+    showModal(labelKey);
+  }
+
+  function showSeal(n, report) {
+    const { chapter, stage } = M.STAGES[n - 1];
+    openReport('seal.label', () => '<div class="report seal-report"><div class="file-strip"><span class="file-no">' + T('seal.record') + ' #' + stageCode(n) + '</span>' + stamp(T('seal.stamp'), 'forged') + '</div>' +
+      '<h3>' + icon('seal') + ' ' + T('seal.title') + '</h3><p>' + T('seal.text', { ad: esc(M.say(stage.enemy.name)) }) + '</p>' + unlocksHTML(n, true) +
+      (stage.isBoss ? '<p class="briefing">' + esc(M.say(chapter.outro)) + '</p>' : '') + '<p class="muted">' + esc(report()) + '</p><button type="button" class="primary" data-report="close">' + T('seal.go') + '</button></div>',
+    () => $('modal').close());
+  }
+
+  function showDeath(hero, seals) {
+    openReport('death.label', () => '<div class="autopsy" style="--rarity:' + rarityOf(hero).color + '"><div class="file-strip"><span class="file-no">' + T('card.file') + ' #' + fileNo(hero) + '</span>' + stamp(T('autopsy.stamp'), 'dead') + '</div>' +
+      '<div class="f-head">' + avatar(hero, 72) + '<div><small class="rarity">' + nameOf('rarity', hero.rarity) + '</small><b>' + esc(hero.name) + '</b><span class="title">“' + esc(hero.title) + '”</span><small>' + kindLine(hero) + '</small></div></div>' +
+      '<p class="weak"><small>' + (hero.inCamp ? T('death.byCamp', { zone: esc(M.say(M.zoneOf(hero.inCamp).name)) }) : T('death.by', { kod: stageCode(hero.diedAtStage) })) + '</small> <b>' + esc(M.say(hero.killedBy)) + '</b></p><p>' + T('death.text', { ad: esc(hero.name) }) + '</p>' +
+      '<div class="tiles">' + tile(T('death.legacy'), '+' + fmt(seals)) + tile(T('death.best'), hero.best ? stageCode(hero.best) : '—') + tile(T('death.level'), M.levelOf(hero.xp)) + tile(T('death.wins'), hero.record.w) + '</div>' +
+      '<div class="actions"><button type="button" class="primary" data-report="next">' + T('death.next') + '</button><button type="button" data-report="file">' + T('death.file') + '</button></div></div>',
+    (act) => (act === 'file' ? openCard(hero) : goRecruit()));
+  }
+
+  /* ================================================================ LONCA KAMPI */
+  let storyTab = 'quest'; /* quest | camp | train | altar | morgue */
+  let arenaCamp;
+  let campBusy = false; /* av döngüsü ekranda sürüyor */
+  let campSkip = false; /* süren avın gösterimini bitir */
+  let campZone = chron.camp.zone; /* incelenen bölge; avlanılan bölge chron.camp.zone'dadır */
+  let campPhase = null; /* { key, from, to }: ilerleme çubuğunun gösterdiği evre */
+  let altarVictim = '';
+  let altarPick = '';
+
+  /* Savaş gücünü belirleyen her şey; tahminler bu değişmedikçe yeniden denenmez. */
+  const kitKey = (c) => JSON.stringify([c.id, c.stats, c.talent, c.talent2, c.lineage, c.relic, c.synergies, c.weakness, c.chaos]);
+  const spNow = (c) => fmt(G.calcSP(c.stats).sp);
+  const kitTag = (kind, id, extra) => '<span class="tag src-' + kind + '"' + tipFocus(kind + ':' + id) + '>' + icon(kindIcon(kind, G.get(kind, id))) + ' ' + esc(nameOf(kind, id)) + (extra || '') + '</span>';
+  const priceText = (cost) => [cost.seals && T('chron.cost', { n: fmt(cost.seals) }), cost.xp && fmt(cost.xp) + ' XP'].filter(Boolean).join(' · ');
+  const noHeroHTML = () => '<div class="call"><h3>' + T('story.noHero') + '</h3><p>' + T('story.noHeroText') + '</p><button type="button" class="primary" data-act="recruit">' + T('story.noHeroAct') + '</button></div>';
+
+  /* Rapor pencereleri sırayla açılır: açık pencerenin ya da süren Story savaşının üstüne yazmaz. */
+  async function whenFree(show) {
+    while (storyBusy || $('modal').open) await sleep(300);
+    show();
+  }
+
+  function openStoryTab(id) {
+    storyTab = id;
+    renderStory();
+  }
+
+  /* Yeniden çizer; basılan düğme artık kapalıysa klavye odağı ilk açık düğmeye geçer. */
+  function redrawFocused(boxId, selector) {
+    renderStory();
+    const same = $(boxId).querySelector(selector);
+    const next = same && !same.disabled ? same : $(boxId).querySelector('button:not(:disabled)');
+    if (next) next.focus();
+  }
+
+  /* ------------------------------------------------ Talim & Terfi */
+  function drawTrain() {
+    const hero = M.activeHero(chron);
+    if (!hero) { setHTML('trainView', noHeroHTML()); return; }
+    const caps = M.capsOf(chron);
+    const waiting = M.levelOf(hero.xp) - hero.grown;
+    const summary = '<div class="panel" style="--rarity:' + rarityOf(hero).color + '"><div class="file-strip"><span class="file-no">' + T('card.file') + ' #' + fileNo(hero) + '</span><span class="stamps">' + purifiedStamp(hero) + stamp(nameOf('rarity', hero.rarity)) + '</span></div>' +
+      '<div class="f-head">' + avatar(hero, 72) + '<div><b>' + esc(hero.name) + '</b><small>' + kindLine(hero) + '</small></div></div>' +
+      '<div class="f-sp">' + spBadge(hero.stats) + levelLine(hero) + '</div><div class="f-chips">' + elementChip(hero.element) + traitTags(hero) + '</div>' +
+      '<div class="tiles">' + tile(T('train.freeXp'), fmt(M.freeXp(hero))) + tile(T('story.seals'), fmt(chron.seals)) + tile(T('train.cap'), esc(nameOf('spClass', caps.cap))) + '</div>' +
+      '<p class="hint">' + T('train.capNote') + (waiting ? ' <b>' + T('train.waiting', { n: waiting }) + '</b>' : '') + '</p></div>';
+
+    const stats = '<div class="panel"><h2>' + T('train.title') + '</h2><p class="muted">' + T('train.text') + '</p><div class="train-list">' + G.STAT_IDS.map((id) => {
+      const plan = M.trainPlan(chron, hero, id);
+      return '<div class="train-row">' + statRows(hero.stats, [id]) + '<div class="train-line"><small>' + T('train.times', { n: plan.times }) + '</small>' +
+        (plan.to === null ? '<span class="muted">' + T('train.atCap', { n: fmt(caps.stats[id]) }) + '</span>' : '<span class="gain-line">' + fmt(hero.stats[id]) + ' → <b class="heal">' + fmt(plan.to) + '</b> <small>' + G.tierOf(id, plan.to).label + '</small></span>') +
+        '<button type="button" class="small" data-train="' + id + '" aria-label="' + esc(D.stats[id].name + ': ' + T('train.do')) + '"' + (plan.to === null || !M.canPay(chron, hero, plan.cost) ? ' disabled' : '') + '>' + T('train.do') + ' <span class="cost">' + priceText(plan.cost) + '</span></button></div></div>';
+    }).join('') + '</div></div>';
+
+    const up = M.ascendPlan(chron, hero);
+    const need = (ok, text) => '<li class="' + (ok ? 'ok' : 'no') + '">' + icon(ok ? 'seal' : 'lock') + ' ' + text + '</li>';
+    const ascend = '<div class="panel"><h2>' + T('ascend.title') + '</h2>' + (!up ? '<p class="muted">' + T('ascend.top') + '</p>' :
+      '<p class="rank-line"><span style="--rarity:' + rarityOf(hero).color + '">' + stamp(nameOf('rarity', hero.rarity)) + '</span> → <span style="--rarity:' + G.get('rarity', up.to).color + '">' + stamp(nameOf('rarity', up.to)) + '</span></p>' +
+      '<p class="muted">' + T('ascend.text') + '</p><ul class="needs">' +
+      need(up.known, up.known ? T('ascend.known', { ad: nameOf('rarity', up.to) }) : T('ascend.unknown', { ad: nameOf('rarity', up.to), kod: stageCode(rarityStage(up.to)) })) +
+      need(G.calcSP(hero.stats).sp >= up.sp, T('ascend.sp', { n: up.sp, now: spNow(hero) })) +
+      need(chron.seals >= up.cost.seals, T('ascend.seals', { n: up.cost.seals, now: fmt(chron.seals) })) +
+      need(M.freeXp(hero) >= up.cost.xp, T('ascend.xp', { n: fmt(up.cost.xp), now: fmt(M.freeXp(hero)) })) + '</ul>' +
+      '<button type="button" class="primary" data-act="ascend"' + (up.ready && M.canPay(chron, hero, up.cost) ? '' : ' disabled') + '>' + icon('prestige') + ' ' + T('ascend.do') + ' <span class="cost">' + priceText(up.cost) + '</span></button>') + '</div>';
+
+    const slots = M.emptySlots(chron, hero);
+    const wake = '<div class="panel"><h2>' + T('awaken.title') + '</h2>' + (slots.length ? '<p class="muted">' + T('awaken.text') + '</p><div class="slot-list">' + slots.map(({ slot, cost }) =>
+      '<div class="slot-row"><b>' + icon(slot) + ' ' + T('kind.' + slot) + '</b><button type="button" class="small" data-wake="' + slot + '"' + (M.canPay(chron, hero, cost) ? '' : ' disabled') + '>' + T('awaken.do') + ' <span class="cost">' + priceText(cost) + '</span></button></div>').join('') + '</div>'
+      : '<p class="muted">' + T('awaken.none') + '</p>') + '</div>';
+    setHTML('trainView', '<div class="split"><div>' + summary + '</div>' + stats + '</div><div class="split">' + ascend + wake + '</div>');
+  }
+
+  const rarityStage = (id) => M.STAGES.findIndex(({ stage }) => stage.unlocks.includes('rarity:' + id)) + 1;
+  const purifiedStamp = (c, cls) => (c.purified ? stamp(T('stamp.purified'), 'chronicle ' + (cls || '')) : '');
+
+  function onTrainClick(ev) {
+    const b = ev.target.closest('button');
+    const hero = M.activeHero(chron);
+    if (!b || !hero) return;
+    if (b.dataset.act === 'recruit') { goRecruit(); return; }
+    if (b.dataset.train) {
+      if (!M.trainStat(chron, hero, b.dataset.train)) return;
+      A.stamp();
+      heroChanged();
+      redrawFocused('trainView', '[data-train="' + b.dataset.train + '"]');
+      const row = $('trainView').querySelector('[data-stat="' + b.dataset.train + '"]');
+      row.classList.add('gain');
+    }
+    if (b.dataset.act === 'ascend') {
+      const to = M.ascend(chron, hero);
+      if (!to) return;
+      A.rare(to);
+      heroChanged();
+      redrawFocused('trainView', '[data-act="ascend"]');
+      toast(T('ascend.done', { ad: hero.name, rarity: nameOf('rarity', to), sp: spNow(hero) }), true);
+    }
+    if (b.dataset.wake) {
+      const slot = b.dataset.wake;
+      const roll = M.awaken(chron, hero, slot);
+      if (!roll) return;
+      heroChanged();
+      renderStory();
+      A.stamp();
+      openReport('awaken.title', () => '<div class="report"><h3>' + icon(slot) + ' ' + T('awaken.report', { ad: esc(hero.name) }) + '</h3><p class="muted">' + T('awaken.chance', { p: I18N.pct(dec(roll.chance * 100, 1)) }) + '</p>' +
+        (slot === 'lineage' ? lineageTrait(hero) : slot === 'relic' ? relicTrait(hero) : trait('chaos', hero.chaos, chaosNote(hero))) + synergyBlock(hero) +
+        '<button type="button" class="primary" data-report="close">' + T('seal.go') + '</button></div>', () => $('modal').close());
+    }
+  }
+
+  /* Kahramanın gücü ya da kaynaklar değişti */
+  function heroChanged() {
+    save();
+    renderMode();
+  }
+
+  /* ------------------------------------------------ Sentezleme Sunağı */
+  const RITUALS = [['absorb', 'sp'], ['talent', 'talent'], ['heirloom', 'relic'], ['weakness', 'weakness']];
+
+  function optionText(o, victim) {
+    if (o.ritual === 'absorb') return T('altar.doAbsorb');
+    if (o.ritual === 'talent') {
+      const [from, to] = o.detail.split('>');
+      return T(to === 'talent' ? 'altar.toMain' : 'altar.toSecond', { ad: esc(nameOf('talent', victim[from])) });
+    }
+    if (o.ritual === 'heirloom') return T('kind.' + o.detail) + (victim[o.detail] ? ': ' + esc(nameOf(o.detail, victim[o.detail])) : '');
+    return T('altar.' + o.detail, { ad: o.detail === 'swap' && victim.weakness ? esc(nameOf('weakness', victim.weakness)) : '—' });
+  }
+
+  /* Ritüelden sonraki alıcı: değişen statlar, yuvalar ve sinerjiler */
+  function previewHTML(hero, o) {
+    if (!o) return '<p class="muted">' + T('altar.pickRitual') + '</p>';
+    if (!o.preview) return '<p>' + T('altar.rerollNote', { p: I18N.pct(M.CAMP.altar.reroll * 100) }) + '</p>';
+    const p = o.preview;
+    const rows = [];
+    const row = (label, from, to) => rows.push('<li><small>' + label + '</small><span>' + from + ' → <b class="heal">' + to + '</b></span></li>');
+    if (o.ritual === 'absorb') {
+      G.STAT_IDS.forEach((id) => { if (p.stats[id] !== hero.stats[id]) row(D.stats[id].name, fmt(hero.stats[id]), fmt(p.stats[id]) + ' <small>' + G.tierOf(id, p.stats[id]).label + '</small>'); });
+      row('SP', spNow(hero), spNow(p));
+    }
+    const named = (kind, id) => (id ? esc(nameOf(kind, id)) : T('altar.empty'));
+    [['talent', 'talent', 'altar.main'], ['talent2', 'talent', 'altar.second'], ['relic', 'relic', 'kind.relic'], ['lineage', 'lineage', 'kind.lineage']].forEach(([k, kind, label]) => {
+      if (p[k] !== hero[k]) row(T(label), named(kind, hero[k]), named(kind, p[k]));
+    });
+    if (p.weakness !== hero.weakness) row(T('kind.weakness'), named('weakness', hero.weakness), p.weakness ? named('weakness', p.weakness) : T('stamp.purified'));
+    const synergies = p.synergies.map((id) => kitTag('synergy', id, hero.synergies.includes(id) ? '' : ' <b>' + T('altar.wakes') + '</b>'))
+      .concat(hero.synergies.filter((id) => !p.synergies.includes(id)).map((id) => '<span class="tag dis"' + tipFocus('synergy:' + id) + '>' + icon('synergy') + ' <s>' + esc(nameOf('synergy', id)) + '</s> ' + T('altar.fades') + '</span>'));
+    return '<ul class="diff">' + rows.join('') + '</ul><h4>' + icon('synergy') + ' ' + T('altar.synergies') + '</h4><div class="f-chips">' + (synergies.join('') || '<span class="muted">' + T('altar.noSynergy') + '</span>') + '</div>';
+  }
+
+  function drawAltar() {
+    const hero = M.activeHero(chron);
+    if (!M.altarOpen(chron)) {
+      const n = M.STAGES.findIndex(({ stage }) => stage.unlocks.includes('flag:altar')) + 1;
+      setHTML('altarView', '<div class="panel"><div class="call"><h3>' + icon('lock') + ' ' + T('altar.locked') + '</h3><p>' + T('altar.lockedText', { kod: stageCode(n), ad: esc(M.say(M.STAGES[n - 1].stage.title)) }) + '</p></div></div>');
+      return;
+    }
+    if (!hero) { setHTML('altarView', '<div class="panel">' + noHeroHTML() + '</div>'); return; }
+    const others = chron.roster.filter((c) => c !== hero);
+    const victim = others.find((c) => c.id === altarVictim) || null;
+    const options = victim ? M.altarOptions(chron, hero, victim) : [];
+    const picked = options.find((o) => o.id === altarPick && (!o.block || o.block === 'altar.noSeals'));
+    const person = (c) => '<div class="f-head">' + avatar(c) + '<div><small class="rarity">' + nameOf('rarity', c.rarity) + '</small><b>' + esc(c.name) + '</b><small>' + kindLine(c) + '</small></div></div>' +
+      '<div class="f-sp">' + spBadge(c.stats) + levelLine(c) + purifiedStamp(c, 'mini-stamp') + '</div><div class="f-chips">' + elementChip(c.element) + traitTags(c) + '</div><ul class="f-tiers">' + tierItems(c.stats, tipAttr) + '</ul>';
+    const sides = '<div class="split altar-sides"><div class="panel"><h2>' + T('altar.receiver') + '</h2><div class="mini" style="--rarity:' + rarityOf(hero).color + '">' + person(hero) + '</div></div>' +
+      '<div class="panel"><h2>' + T('altar.victim') + '</h2>' + (victim ? '<div class="mini victim" style="--rarity:' + rarityOf(victim).color + '">' + person(victim) + '</div>' : '') +
+      (others.length ? '<div class="victims" role="group" aria-label="' + T('altar.victim') + '">' + others.map((c) => '<button type="button" class="small" data-victim="' + esc(c.id) + '" aria-pressed="' + (c === victim) + '" style="--rarity:' + rarityOf(c).color + '"><b>' + esc(c.name) + '</b> <small>' + nameOf('rarity', c.rarity) + ' · SP ' + spNow(c) + '</small></button>').join('') + '</div>'
+        : '<div class="call"><h3>' + T('altar.noVictim') + '</h3><p>' + T('altar.noVictimText') + '</p><button type="button" data-act="recruit">' + T('story.recruit') + ' <span class="cost">' + T('chron.cost', { n: M.spinCost(chron) }) + '</span></button></div>') + '</div></div>';
+    const rituals = !victim ? '' : '<div class="split altar-work"><div class="panel"><h2>' + T('altar.rituals') + '</h2>' + RITUALS.map(([id, mark]) => '<section class="ritual"><h3>' + icon(mark) + ' ' + T('ritual.' + id) + '</h3><p class="muted">' + T('ritual.' + id + 'Text') + '</p><div class="ritual-options">' +
+      options.filter((o) => o.ritual === id).map((o) => {
+        const poor = o.block === 'altar.noSeals';
+        return '<button type="button" class="small" data-ritual="' + esc(o.id) + '" aria-pressed="' + (o === picked) + '"' + (o.block && !poor ? ' disabled' : '') + '>' + optionText(o, victim) + (o.cost.seals ? ' <span class="cost">' + priceText(o.cost) + '</span>' : '') + (o.block ? ' <small>' + T(o.block) + '</small>' : '') + '</button>';
+      }).join('') + '</div></section>').join('') + '</div>' +
+      '<div class="panel altar-preview"><h2>' + T('altar.preview') + '</h2><div aria-live="polite">' + previewHTML(hero, picked) + '</div>' +
+      '<p class="danger-line deadly">' + icon('warn') + ' ' + T('altar.warning', { ad: esc(victim.name) }) + '</p>' +
+      '<button type="button" class="primary wide" data-act="sacrifice"' + (picked && !picked.block ? '' : ' disabled') + '>' + icon('altar') + ' ' + T('altar.do') + '</button></div></div>';
+    setHTML('altarView', sides + rituals);
+  }
+
+  function onAltarClick(ev) {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.act === 'recruit') { goRecruit(); return; }
+    if (b.dataset.victim) {
+      altarVictim = b.dataset.victim;
+      altarPick = '';
+      redrawFocused('altarView', '[data-victim="' + b.dataset.victim + '"]');
+    }
+    if (b.dataset.ritual) {
+      altarPick = b.dataset.ritual;
+      redrawFocused('altarView', '[data-ritual="' + b.dataset.ritual + '"]');
+    }
+    if (b.dataset.act !== 'sacrifice') return;
+    const hero = M.activeHero(chron);
+    const victim = chron.roster.find((c) => c.id === altarVictim);
+    if (!hero || !victim || !confirm(T('ask.sacrifice', { ad: victim.name, hero: hero.name }))) return;
+    const out = M.sacrifice(chron, victim, altarPick);
+    if (!out) return;
+    altarVictim = altarPick = '';
+    heroChanged();
+    renderStory();
+    A.rebirth();
+    openReport('altar.report', () => '<div class="report"><div class="file-strip"><span class="file-no">' + T('card.file') + ' #' + fileNo(victim) + '</span>' + stamp(T('stamp.sacrificed'), 'dead') + '</div>' +
+      '<h3>' + icon('altar') + ' ' + T('ritual.' + out.option.ritual) + '</h3><p>' + T('altar.doneText', { ad: esc(victim.name), hero: esc(hero.name) }) + '</p>' +
+      (out.failed ? '<p class="danger-line high">' + T('altar.rerollFailed') + '</p>' : out.option.detail === 'reroll' ? trait('weakness', hero.weakness) : '') +
+      '<div class="f-sp">' + spBadge(hero.stats) + '</div><div class="f-chips">' + traitTags(hero) + '</div>' + synergyBlock(hero) +
+      '<button type="button" class="primary" data-report="close">' + T('seal.go') + '</button></div>', () => $('modal').close());
+  }
+
+  /* ------------------------------------------------ AFK Av Kampı */
+  const RATES = [[0.99, 'low'], [0.95, 'even'], [0.7, 'high'], [0, 'deadly']];
+  let estimate = { key: '' };
+  function estimateOf(hero, z, lethal) {
+    const key = kitKey(hero) + z + lethal;
+    if (estimate.key !== key) estimate = Object.assign({ key }, M.campEstimate(hero, z, lethal));
+    return estimate;
+  }
+
+  /* 0,3 gibi küçük ödüller tam sayıya yuvarlanmaz. */
+  const small = (v) => (v < 100 ? dec(v, 1) : fmt(Math.round(v)));
+  const yieldText = (r) => '<span class="yield">+' + small(r.seals) + ' <small>' + T('camp.sealsUnit') + '</small></span> <span class="yield">+' + small(r.xp) + ' <small>XP</small></span>';
+
+  function campLine(e) {
+    const foe = esc(M.say(M.zoneOf(e.z).foes[e.i].name));
+    const text = e.type === 'kill' ? T('camp.kill', { ad: foe }) : T(e.type === 'death' ? 'camp.logDeath' : 'camp.logRetreat', { ad: foe });
+    return '<li class="' + (e.type === 'kill' ? '' : 'rebirth') + '"><small>' + new Date(e.at).toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' }) + '</small> ' + text +
+      (e.seals ? ' <b class="heal">+' + fmt(e.seals) + ' ' + T('camp.sealsUnit') + '</b>' : '') + (e.xp ? ' <b class="heal">+' + fmt(e.xp) + ' XP</b>' : '') + (e.relic ? ' ' + kitTag('relic', e.relic) : '') + '</li>';
+  }
+
+  function drawCamp() {
+    const camp = chron.camp;
+    const hero = M.activeHero(chron);
+    const open = M.chaptersOpen(chron);
+    campZone = Math.min(campZone, open);
+    const here = campBusy && camp.zone === campZone;
+    setHTML('zoneList', M.CAMP.zones.map((zone, i) => {
+      const z = i + 1;
+      const range = M.zoneRange(z);
+      return '<li><button type="button" class="' + (z <= open ? 'open' : 'locked') + '" data-zone="' + z + '"' + (z === campZone ? ' aria-current="true"' : '') + (z <= open ? '' : ' disabled') + '><i>' + PI.storyData.chapters[i].code + '</i><span><b>' + esc(M.say(zone.name)) + '</b><small>' +
+        (z <= open ? T('camp.sp', { a: range[0], b: range[1] }) : T('camp.zoneLocked', { kod: PI.storyData.chapters[i].code })) + '</small></span><small class="chapter-state">' + (z > open ? icon('lock') : campBusy && z === camp.zone ? '<span class="dot"></span>' : '') + '</small></button></li>';
+    }).join(''));
+
+    const zone = M.zoneOf(campZone);
+    const range = M.zoneRange(campZone);
+    const reward = M.huntReward(campZone, camp.lethal);
+    const guess = hero && estimateOf(hero, campZone, camp.lethal);
+    const level = guess && RATES.find(([min]) => guess.rate >= min)[1];
+    setHTML('zoneView', '<div class="file-strip"><span class="file-no">' + T('camp.zone') + ' ' + PI.storyData.chapters[campZone - 1].code + '</span>' + (camp.lethal ? stamp(T('camp.lethalStamp'), 'dead zone-stamp') : '') + '</div>' +
+      '<h2>' + esc(M.say(zone.name)) + '</h2><p class="briefing">' + esc(M.say(zone.desc)) + '</p>' +
+      '<ul class="prey">' + zone.foes.map((f) => '<li style="--rarity:' + G.get('rarity', f.rarity).color + '"><b>' + esc(M.say(f.name)) + '</b><small>' + esc(nameOf('race', f.race)) + ' · SP ' + f.sp + '</small></li>').join('') + '</ul>' +
+      '<div class="tiles">' + tile(T('camp.targetSp'), range[0] + '–' + range[1]) + tile(T('camp.perKill'), yieldText(reward)) +
+      (guess ? tile(T('camp.perHour'), yieldText(guess)) : '') + '</div>' +
+      (level ? '<p class="danger-line ' + level + '">' + icon('warn') + ' <b>' + T('camp.rate', { p: I18N.pct(Math.round(guess.rate * 100)) }) + '</b> <small>' + T('danger.note', { ad: esc(hero.name) }) + '</small></p>' : '') +
+      '<div class="segmented camp-mode" role="group" aria-label="' + T('camp.mode') + '"><button type="button" data-lethal="0" aria-pressed="' + !camp.lethal + '">' + icon('shield') + ' ' + T('camp.safe') + '</button><button type="button" data-lethal="1" aria-pressed="' + camp.lethal + '">' + icon('death') + ' ' + T('camp.lethal') + '</button></div>' +
+      '<p class="' + (camp.lethal ? 'danger-line deadly' : 'hint') + '">' + (camp.lethal ? icon('warn') + ' ' + T('camp.lethalNote', { p: I18N.pct(M.CAMP.hunt.relicChance * 100) }) : T('camp.safeNote')) + '</p>' +
+      (hero ? '<div class="actions"><button type="button" class="' + (here ? '' : 'primary') + '" data-act="hunt"' + (campBusy && !camp.running ? ' disabled' : '') + '>' + icon(here ? 'shield' : 'hit') + ' ' + T(here ? 'camp.stop' : camp.running ? 'camp.move' : 'camp.start') + '</button></div>' : noHeroHTML()));
+    drawCampLive();
+  }
+
+  /* Dövüş panelinin altındaki sayaçlar, günlük ve ganimet sandığı */
+  function drawCampLive() {
+    const camp = chron.camp;
+    const s = camp.session;
+    const hours = s.ms / 3600000;
+    const last = camp.log[0];
+    $('campIdle').hidden = campBusy;
+    setHTML('campIdle', last && last.type !== 'kill' ? '<p class="danger-line ' + (last.type === 'death' ? 'deadly' : 'high') + '">' + icon(last.type === 'death' ? 'death' : 'bleed') + ' ' + T(last.type === 'death' ? 'camp.idleDeath' : 'camp.idleRetreat', { ad: esc(M.say(M.zoneOf(last.z).foes[last.i].name)) }) + '</p>' : '<p class="muted">' + T('camp.idle') + '</p>');
+    $('campStage').hidden = !campBusy;
+    setHTML('campSession', tile(T('story.seals'), '+' + fmt(s.seals)) + tile('XP', '+' + fmt(s.xp)) + tile(T('camp.kills'), fmt(s.kills)) +
+      tile(T('camp.perHour'), s.ms ? yieldText({ seals: s.seals / hours, xp: s.xp / hours }) : '—'));
+    setHTML('campLog', camp.log.map(campLine).join('') || '<li class="muted">' + T('camp.logEmpty') + '</li>');
+    $('campLootBox').hidden = !camp.relics.length;
+    setHTML('campLoot', camp.relics.map((id) => '<li>' + kitTag('relic', id) + '<button type="button" class="small" data-loot="' + id + '"' + (M.canEquip(chron) && M.activeHero(chron).relic !== id ? '' : ' disabled') + '>' + T('camp.equip') + '</button></li>').join('') + (M.canEquip(chron) || !M.activeHero(chron) ? '' : '<li class="muted">' + T('camp.equipLocked') + '</li>'));
+  }
+
+  function onCampClick(ev) {
+    const camp = chron.camp;
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.act === 'recruit') goRecruit();
+    if (b.dataset.zone) {
+      campZone = Number(b.dataset.zone);
+      redrawFocused('zoneList', '[data-zone="' + b.dataset.zone + '"]');
+    }
+    if (b.dataset.lethal) {
+      camp.lethal = b.dataset.lethal === '1';
+      save();
+      redrawFocused('zoneView', '[data-lethal="' + b.dataset.lethal + '"]');
+    }
+    if (b.dataset.loot && M.equipLoot(chron, b.dataset.loot)) {
+      heroChanged();
+      renderStory();
+      A.stamp();
+      toast(T('camp.equipped', { ad: M.activeHero(chron).name, relic: nameOf('relic', b.dataset.loot) }));
+    }
+    if (b.dataset.act !== 'hunt') return;
+    if (campBusy && camp.zone === campZone) {
+      camp.running = false;
+      campSkip = true;
+    } else {
+      camp.zone = campZone;
+      M.startCamp(chron, Date.now());
+      campLoop();
+      $('campBattle').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest' });
+    }
+    save();
+    renderCampDot();
+    redrawFocused('zoneView', '[data-act="hunt"]');
+  }
+
+  function renderCampDot() {
+    $('storyDot').hidden = $('campDot').hidden = !campBusy;
+  }
+
+  /* Evrenin süresi dolana, av durdurulana dek ilerleme çubuğunu ve can barlarını yürütür. Süre saatten okunur; arka plandaki sekmede kaymaz. */
+  async function campPhaseUntil(key, to, events, stopped) {
+    const from = Date.now();
+    campPhase = { key, from, to };
+    let shown = null;
+    while (Date.now() < to && !stopped()) {
+      const share = (Date.now() - from) / (to - from);
+      const ev = events && events[Math.min(events.length - 1, Math.floor(share * events.length))];
+      if (ev && ev !== shown) arenaCamp.frame(shown = ev);
+      $('campBar').style.transform = 'scaleX(' + share + ')';
+      $('campStatus').textContent = T(key, { n: dec(Math.max(0, to - Date.now()) / 1000, 1) });
+      await sleep(Math.min(100, Math.max(0, to - Date.now())));
+    }
+    if (events) arenaCamp.frame(events[events.length - 1]);
+    $('campBar').style.transform = 'scaleX(1)';
+  }
+
+  /* Av döngüsü sekmeden bağımsız sürer. Tarayıcı arka planda ya da uykuda zamanlayıcıyı kısarsa kaçan avlar topluca hesaplanır. */
+  async function campLoop() {
+    if (campBusy) return;
+    const camp = chron.camp;
+    campBusy = true;
+    campSkip = false;
+    renderCampDot();
+    while (camp.running) {
+      $('campStage').dataset.phase = 'rest';
+      if (Date.now() < camp.lastSeen) await campPhaseUntil('camp.resting', camp.lastSeen, null, () => !camp.running);
+      if (!camp.running) break;
+      const now = Date.now();
+      const late = now - camp.lastSeen;
+      if (late > 3000) {
+        const report = M.huntFor(chron, late, now);
+        save();
+        renderMode();
+        if (late >= 5 * 60000 || report.end === 'death') whenFree(() => showCampReport(report));
+        renderStory();
+        continue;
+      }
+      const hero = JSON.parse(JSON.stringify(M.activeHero(chron)));
+      const hunt = M.campHunt(chron);
+      camp.lastSeen += hunt.fightMs + hunt.restMs;
+      save(); /* sonuç gösterimden önce yazılır: sekmeyi kapatmak Kanlı Av'daki ölümü geri almaz */
+      campSkip = false;
+      $('campStage').dataset.phase = 'fight';
+      arenaCamp.show(hero, hunt.foe);
+      await campPhaseUntil('camp.fighting', now + hunt.fightMs, hunt.result.events, () => campSkip);
+      renderMode();
+      renderStory();
+      if (hunt.relic) toast(T('camp.found', { ad: nameOf('relic', hunt.relic) }), true);
+      else if (hunt.levels) toast(T('story.levelUp', { n: M.levelOf(hunt.hero.xp), sp: spNow(hunt.hero) }));
+      if (hunt.end === 'retreat') toast(T('camp.retreated', { ad: hero.name }));
+      if (hunt.end === 'death') { A.rebirth(); whenFree(() => showDeath(hunt.hero, hunt.legacy)); }
+    }
+    campBusy = false;
+    renderCampDot();
+    renderStory();
+  }
+
+  function showCampReport(r) {
+    openReport('camp.report', () => {
+      const time = r.minutes >= 60 ? T('away.hours', { h: Math.floor(r.minutes / 60), m: r.minutes % 60 }) : T('away.minutes', { m: r.minutes });
+      const foe = r.foe && esc(M.say(M.zoneOf(r.foe.z).foes[r.foe.i].name));
+      return '<div class="report"><div class="file-strip"><span class="file-no">' + T('camp.reportFile') + '</span>' + (r.end === 'death' ? stamp(T('autopsy.stamp'), 'dead') : '') + '</div><h3>' + T('camp.report') + '</h3><p>' + T('camp.reportText', { ad: esc(r.hero.name), zone: esc(M.say(M.zoneOf(r.zone).name)) }) + '</p>' +
+        '<div class="tiles">' + tile(T('camp.time'), time) + tile(T('camp.kills'), fmt(r.kills)) + tile(T('story.seals'), '+' + fmt(r.seals)) + tile('XP', '+' + fmt(r.xp)) + '</div>' +
+        (r.levels ? '<p>' + T('camp.levels', { n: r.levels, lv: M.levelOf(r.hero.xp) }) + '</p>' : '') +
+        (r.relics.length ? '<div class="f-chips">' + r.relics.map((id) => kitTag('relic', id)).join('') + '</div>' : '') +
+        (r.end === 'retreat' ? '<p class="danger-line high">' + icon('bleed') + ' ' + T('camp.idleRetreat', { ad: foe }) + '</p>' : r.end === 'death' ? '<p class="danger-line deadly">' + icon('death') + ' ' + T('camp.awayDeath', { ad: esc(r.hero.name), foe, n: fmt(r.legacy) }) + '</p>'
+          : r.fights >= M.CAMP.hunt.offline.maxFights ? '<p class="hint">' + T('camp.maxed', { n: r.fights }) + '</p>' : '') +
+        '<div class="actions"><button type="button" class="primary" data-report="close">' + T('camp.back') + '</button>' + (r.end === 'death' ? '<button type="button" data-report="file">' + T('death.file') + '</button>' : '') + '</div></div>';
+    }, (act) => {
+      if (act === 'file') { openCard(r.hero); return; }
+      $('modal').close();
+      openTab('story');
+      if (!storyBusy) openStoryTab('camp');
+    });
+  }
+
   /* ================================================================ BAŞLATMA */
   function openTab(id) {
     document.querySelectorAll('[data-tab]').forEach((b) => {
@@ -1596,6 +2327,7 @@
     drawWheel(wheelNow.layerId, wheelNow.options);
     renderLayers();
     renderSaveButton();
+    renderMode();
     redraws.forEach((redraw) => redraw());
     renderForge();
     renderRoster();
@@ -1603,7 +2335,8 @@
     renderHistory();
     renderEndless();
     renderAdventure();
-    [arenaRoster, arenaEndless, arenaAdventure].forEach((arena) => arena.redraw());
+    renderStory();
+    [arenaRoster, arenaEndless, arenaAdventure, arenaStory, arenaCamp].forEach((arena) => arena.redraw());
     $('tooltip').dataset.shown = '';
     $('toast').classList.remove('show'); /* eski dilde kalmasın */
   }
@@ -1624,6 +2357,8 @@
     arenaRoster = createArena($('arenaRoster'));
     arenaEndless = createArena($('arenaEndless'));
     arenaAdventure = createArena($('arenaAdventure'));
+    arenaStory = createArena($('arenaStory'));
+    arenaCamp = createArena($('arenaCamp'));
 
     document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
     document.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => {
@@ -1655,6 +2390,32 @@
     $('btnAutoSpin').addEventListener('click', () => spin(true));
     $('btnQuick').addEventListener('click', quickGenerate);
     $('btnSave').addEventListener('click', saveCreated);
+
+    document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    $('chapterList').addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-chapter]');
+      if (!b) return;
+      const first = (Number(b.dataset.chapter) - 1) * 8 + 1;
+      selectStage(Math.min(first + 7, Math.max(first, chron.cleared + 1))); /* bölümün sıradaki aşaması */
+      $('chapterList').querySelector('[aria-current]').focus();
+    });
+    $('chapterView').addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-act="enter"]')) enterStage();
+      const b = ev.target.closest('[data-stage]');
+      if (!b) return;
+      selectStage(Number(b.dataset.stage));
+      $('chapterView').querySelector('[data-stage="' + b.dataset.stage + '"]').focus();
+    });
+    document.querySelectorAll('[data-story]').forEach((b) => b.addEventListener('click', () => openStoryTab(b.dataset.story)));
+    $('story-camp').addEventListener('click', onCampClick);
+    $('trainView').addEventListener('click', onTrainClick);
+    $('altarView').addEventListener('click', onAltarClick);
+    $('storyHero').addEventListener('click', onHeroClick);
+    $('storyRoster').addEventListener('click', onHeroClick);
+    $('morgueList').addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-grave]');
+      if (b) openCard(findChar(b.dataset.grave));
+    });
 
     document.querySelectorAll('[data-bench]').forEach((b) => b.addEventListener('click', () => openBench(b.dataset.bench)));
     $('forgeForm').addEventListener('input', onForgeInput);
@@ -1694,10 +2455,19 @@
     $('modal').addEventListener('click', (ev) => { if (ev.target === $('modal')) $('modal').close(); });
 
     const away = M.simulateOffline(state.adventure, state.roster, Date.now());
-    if (away) save();
+    const awayCamp = M.campOffline(chron, Date.now());
+    if (away || awayCamp) save();
+
+    /* Bedeli ödenmiş çark sayfa kapanınca yarım kaldıysa aday burada tamamlanır; ne Mühür yanar ne de çark bedava yeniden döner. */
+    if (chron.pending) {
+      const c = M.enlist(chron, G.generate(null, chron.roster, G.computeUnlocks(chron.cleared)));
+      save();
+      toast(T('toast.pending', { ad: c.name }));
+    }
 
     renderSpeed();
     resetDraft();
+    drawStory();
     startForge(G.generate());
     renderRoster();
     renderHistory();
@@ -1707,7 +2477,9 @@
     /* Yazı tipi sonradan gelir; gelince kadran onunla yeniden çizilir. */
     document.fonts.addEventListener('loadingdone', () => { if (!spinning) drawWheel(wheelNow.layerId, wheelNow.options); });
     if (away) showAwayReport(away);
+    if (awayCamp) whenFree(() => showCampReport(awayCamp));
     if (state.adventure.auto) adventureLoop();
+    if (chron.camp.running) campLoop();
   }
 
   PI.ui = { init, openTab };
