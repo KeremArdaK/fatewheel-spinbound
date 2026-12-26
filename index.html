@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Fatewheel: Spinbound v2.0</title>
+  <title>Fatewheel: Spinbound v2.1</title>
   <meta name="theme-color" content="#0e0d0b">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230e0d0b'/><g fill='none' stroke='%23c89b46' stroke-width='2'><circle cx='16' cy='17' r='11'/><path d='M16 6v22M5 17h22M8.2 9.2l15.6 15.6M23.8 9.2 8.2 24.8'/></g><path d='M12 1h8l-4 9z' fill='%23c43b35'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- media="print": yazı tipi sunucusu yanıt vermese de sayfa beklemez, yerel yedeklerle açılır -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=2.0">
+  <link rel="stylesheet" href="style.css?v=2.1">
 </head>
 <body>
   <header class="topbar">
     <div class="masthead">
       <p class="imprint">GUILD REGISTRY // <span lang="tr">LONCA SİCİLİ</span></p>
-      <h1 class="brand">Fatewheel: Spinbound <small>v2.0</small></h1>
+      <h1 class="brand">Fatewheel: Spinbound <small>v2.1</small></h1>
     </div>
     <nav class="tabs" aria-label="Oyun modları" data-i18n-label="nav.modes">
       <button type="button" data-tab="create" aria-current="page" data-i18n="tab.create">Oluşturucu</button>
@@ -44,7 +44,12 @@
 
   <main>
     <!-- ================================================= OLUŞTURUCU -->
-    <section id="tab-create" class="tab create-layout">
+    <section id="tab-create" class="tab">
+      <div class="bench-tabs" role="group" aria-label="Oluşturma yöntemi" data-i18n-label="bench.label">
+        <button type="button" data-bench="wheel" aria-pressed="true" data-i18n="bench.wheel">Kader Çarkı</button>
+        <button type="button" data-bench="forge" aria-pressed="false" data-i18n="bench.forge">Atölye (Sandbox)</button>
+      </div>
+      <div id="bench-wheel" class="create-layout">
       <div class="panel wheel-panel">
         <h2 id="wheelTitle">Nadirlik</h2>
         <div class="wheel-box">
@@ -63,6 +68,11 @@
       <div class="panel card-panel">
         <div id="draftCard"></div>
         <button type="button" class="primary wide" id="btnSave" hidden>Kadroya Kaydet</button>
+      </div>
+      </div>
+      <div id="bench-forge" class="create-layout" hidden>
+        <form id="forgeForm" class="panel forge" autocomplete="off"></form>
+        <div class="panel card-panel"><div id="forgeCard"></div></div>
       </div>
     </section>
 
@@ -88,11 +98,13 @@
               <button type="button" data-size="8" aria-pressed="true" data-i18n="tour.size8">8 kişi</button>
               <button type="button" data-size="16" aria-pressed="false" data-i18n="tour.size16">16 kişi</button>
             </div>
+            <label class="inline"><span data-i18n="tour.class">Sıklet</span> <select id="tourClass"></select></label>
             <button type="button" class="primary" id="btnTourStart" data-i18n="tour.start">Turnuva Kur</button>
             <button type="button" id="btnTourNext" disabled data-i18n="tour.next">Sonraki Maç</button>
             <button type="button" id="btnTourAll" disabled data-i18n="tour.all">Tümünü Oynat</button>
           </div>
           <p class="hint"><b id="selectedCount">0</b> <span data-i18n="tour.selected">karakter seçili. Boş yerler önce kadrodan, sonra taze üretilmiş konuklarla dolar.</span></p>
+          <p id="tourInfo" class="status-line" hidden></p>
           <div id="bracket" class="bracket"></div>
         </div>
         <div class="panel" id="arenaRoster"></div>
@@ -104,11 +116,20 @@
             <select id="rosterSort">
               <option value="new" data-i18n="sort.new">En yeni</option>
               <option value="rarity" data-i18n="sort.rarity">Nadirlik</option>
+              <option value="spHigh" data-i18n="sort.spHigh">En Yüksek SP</option>
+              <option value="spLow" data-i18n="sort.spLow">En Düşük SP</option>
               <option value="goat" data-i18n="sort.goat">Şampiyonluk (GOAT)</option>
               <option value="wins" data-i18n="sort.wins">Galibiyet</option>
               <option value="endless" data-i18n="sort.endless">Endless rekoru</option>
             </select>
           </label>
+        </div>
+        <div class="filters">
+          <div class="segmented" id="classFilter" role="group" aria-label="Sıklet filtresi" data-i18n-label="filter.class"></div>
+          <div class="segmented" role="group" aria-label="Köken filtresi" data-i18n-label="filter.origin">
+            <button type="button" data-origin="wheel" aria-pressed="false" data-i18n="filter.wheel">Çark</button>
+            <button type="button" data-origin="forged" aria-pressed="false" data-i18n="filter.forged">El Yapımı</button>
+          </div>
         </div>
         <div id="rosterGrid" class="roster-grid"></div>
       </div>
@@ -129,7 +150,13 @@
             <button type="button" class="primary" id="btnEndless">Başlat</button>
           </div>
           <p id="endlessInfo" class="status-line"></p>
-          <h2 data-i18n="endless.top">En İyi Koşular</h2>
+          <div class="panel-head">
+            <h2 data-i18n="endless.top">En İyi Koşular</h2>
+            <div class="segmented" role="group" aria-label="Koşu listesi" data-i18n-label="endless.board">
+              <button type="button" data-board="official" aria-pressed="true" data-i18n="endless.official">Resmî (Çark)</button>
+              <button type="button" data-board="all" aria-pressed="false" data-i18n="endless.all">Tümü</button>
+            </div>
+          </div>
           <ol id="endlessTop" class="list numbered"></ol>
         </div>
         <div class="panel" id="arenaEndless"></div>
@@ -195,15 +222,15 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 
-  <script src="data.js?v=2.0"></script>
-  <script src="lore-data.js?v=2.0"></script>
-  <script src="lore-data-en.js?v=2.0"></script>
-  <script src="lang-en.js?v=2.0"></script>
-  <script src="generator.js?v=2.0"></script>
-  <script src="combat.js?v=2.0"></script>
-  <script src="modes.js?v=2.0"></script>
-  <script src="sigils.js?v=2.0"></script>
-  <script src="audio.js?v=2.0"></script>
-  <script src="ui.js?v=2.0"></script>
+  <script src="data.js?v=2.1"></script>
+  <script src="lore-data.js?v=2.1"></script>
+  <script src="lore-data-en.js?v=2.1"></script>
+  <script src="lang-en.js?v=2.1"></script>
+  <script src="generator.js?v=2.1"></script>
+  <script src="combat.js?v=2.1"></script>
+  <script src="modes.js?v=2.1"></script>
+  <script src="sigils.js?v=2.1"></script>
+  <script src="audio.js?v=2.1"></script>
+  <script src="ui.js?v=2.1"></script>
 </body>
 </html>

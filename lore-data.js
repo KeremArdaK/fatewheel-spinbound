@@ -1,4 +1,4 @@
-/* lore-data.js — v2.0
+/* lore-data.js — v2.1
  * Lore motorunun bütün metinleri, saf veri olarak. Metni kuran: generator.js, savaşta söyleten: combat.js.
  *
  * YER TUTUCULAR
@@ -18,7 +18,8 @@ window.ProjectIdle.loreData = {
 
   /* Karakterde bulunmayan alanların yerine geçer (v1.2 öncesi karakterler, sinerjisi uyanmamış olanlar). */
   fallback: {
-    soy: 'Kayıp Kol', yadigar: 'Adsız Emanet', yadigarHikaye: 'Nereden geldiğini kimse sormadı, o da anlatmadı.', sinerji: 'Uyuyan Güç'
+    soy: 'Kayıp Kol', yadigar: 'Adsız Emanet', yadigarHikaye: 'Nereden geldiğini kimse sormadı, o da anlatmadı.', sinerji: 'Uyuyan Güç',
+    zayiflik: 'Kusursuz'
   },
 
   /* ------------------------------------------------------------------ BELGE FORMATLARI (5 format, 130 şablon)

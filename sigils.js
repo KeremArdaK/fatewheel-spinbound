@@ -1,4 +1,4 @@
-/* sigils.js — v2.0
+/* sigils.js — v2.1
  * Çizim takımı: tek çizgi kalınlığında simgeler ve karakterlere özgü lonca mühürleri. Yalnızca SVG metni üretir, DOM'a dokunmaz.
  *
  *   icon(ad)               24'lük kutuda satır içi simge; boyutunu ve rengini çevresindeki metinden alır
@@ -33,6 +33,11 @@
     stun: 'M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3',
     armorBreak: SHIELD + 'M13 4l-3 6 4 2-3 8',
     chill: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5',
+    /* Sicil ve Atölye */
+    sp: 'M12 3v18M7 21h10M4 7h16M6 7l-3 8h6zM18 7l-3 8h6z',
+    forge: 'M4 7h16v4c-4 0-6 1-6 4h2v5H8v-5h2c0-3-3-4-6-4z',
+    warn: 'M12 3l10 18H2zM12 9v6M12 17v2',
+    dice: 'M4 4h16v16H4zM8 8h1M15 8h1M12 12h.5M8 16h1M15 16h1',
     /* Kayıt türleri */
     boss: 'M4 19h16M5 15 3 6l5 4 4-6 4 6 5-4-2 9z',
     synergy: 'M9 5l6 7-6 7-6-7zM15 5l6 7-6 7-6-7z',

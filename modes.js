@@ -1,4 +1,4 @@
-/* modes.js — v2.0
+/* modes.js — v2.1
  * Turnuva, Endless ve Adventure kuralları. Durum nesneleri üzerinde çalışır; DOM ve kayıt ui.js'te. */
 (function (PI) {
   'use strict';
@@ -28,23 +28,26 @@
   }
 
   /* ---------------------------------------------------------------- 1. TURNUVA */
-  /* Seçilenler + kadrodan rastgele + yetmezse taze üretilmiş konuklar */
-  function fillEntrants(selected, roster, size) {
+  /* classId boşsa açık sıklettir, herkes uyar. */
+  const fitsClass = (c, classId) => !classId || G.classOf(c.stats).id === classId;
+
+  /* Seçilenler + kadrodan rastgele + yetmezse taze üretilmiş konuklar. Sıklet verilirse eklenenlerin hepsi o sıklettendir. */
+  function fillEntrants(selected, roster, size, classId) {
     const chosen = selected.slice(0, size);
-    const rest = shuffle(roster.filter((c) => !chosen.includes(c)));
+    const rest = shuffle(roster.filter((c) => !chosen.includes(c) && fitsClass(c, classId)));
     while (chosen.length < size && rest.length) chosen.push(rest.pop());
-    while (chosen.length < size) chosen.push(Object.assign(G.generate(), { guest: true }));
+    while (chosen.length < size) chosen.push(Object.assign(classId ? G.generateForClass(classId) : G.generate(), { guest: true }));
     return chosen;
   }
 
-  function createTournament(entrants) {
+  function createTournament(entrants, classId) {
     const seeds = shuffle(entrants);
     const rounds = [];
     for (let n = seeds.length / 2; n >= 1; n /= 2) {
       rounds.push(Array.from({ length: n }, () => ({ a: null, b: null, winner: null })));
     }
     rounds[0].forEach((m, i) => { m.a = seeds[i * 2]; m.b = seeds[i * 2 + 1]; });
-    return { size: seeds.length, rounds, round: 0, match: 0, champion: null };
+    return { size: seeds.length, rounds, round: 0, match: 0, champion: null, spClass: classId || null };
   }
 
   const currentMatch = (t) => (t.champion ? null : t.rounds[t.round][t.match]);
@@ -85,6 +88,12 @@
     run.foe = endlessFoe(run.stage);
   }
 
+  /* En iyi 10 resmî ve en iyi 10 el yapımı koşu. Ayrı tutulur ki Atölye koşuları resmî rekorları listeden düşürmesin. */
+  function rankRuns(runs) {
+    const left = { true: 10, false: 10 };
+    return runs.slice().sort((a, b) => b.stage - a.stage).filter((r) => left[!!r.forged]-- > 0);
+  }
+
   /* ---------------------------------------------------------------- 3. ADVENTURE */
   const ADV = D.balance.adventure;
   const multiplierFor = (points) => 1 + ADV.multPerPoint * Math.pow(points, ADV.multPower);
@@ -92,11 +101,12 @@
   const adventureFactor = (stage) => ADV.base * Math.pow(ADV.growth, Math.min(stage, ADV.maxStage) - 1);
   const isBossStage = (stage) => stage % ADV.boss.every === 0;
 
-  /* Boss aşamalarında kadrodan biri "Gezgin Boss" olarak gelebilir. */
+  /* Boss aşamalarında kadrodan biri "Gezgin Boss" olarak gelebilir. Tanrı Modu karakteri gelmez: her turu orada bitirirdi. */
   function adventureFoe(stage, roster) {
     if (!isBossStage(stage)) return scaled(G.generate(), adventureFactor(stage));
-    const wandering = !!roster && roster.length > 0 && Math.random() < ADV.boss.wanderChance;
-    const foe = scaled(wandering ? PI.util.pick(roster) : G.generate(), adventureFactor(stage) * ADV.boss.power);
+    const wanderers = (roster || []).filter((c) => !c.godMode);
+    const wandering = wanderers.length > 0 && Math.random() < ADV.boss.wanderChance;
+    const foe = scaled(wandering ? PI.util.pick(wanderers) : G.generate(), adventureFactor(stage) * ADV.boss.power);
     return Object.assign(foe, wandering ? { isBoss: true, isWandering: true } : { isBoss: true });
   }
 
@@ -356,8 +366,8 @@
 
   PI.modes = {
     duel, recordMatch,
-    fillEntrants, createTournament, currentMatch, resolveMatch, roundName,
-    createEndless, endlessFight, resolveEndless,
+    fitsClass, fillEntrants, createTournament, currentMatch, resolveMatch, roundName,
+    createEndless, endlessFight, resolveEndless, rankRuns,
     createAdventure, adventurer, adventureFight, resolveAdventure, canRebirth, rebirthPreview, earlyRebirth, simulateOffline, sanitizeAdventure,
     dominantStat, multiplierFor, essenceFor, adventureFactor, adventureFoe,
     evolutionCost, buyEvolution, talentSlots, waitFactor, setElement

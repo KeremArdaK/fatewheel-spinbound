@@ -1,4 +1,4 @@
-/* lore-data-en.js — v2.0
+/* lore-data-en.js — v2.1
  * lore-data.js'in İngilizcesi: aynı şema, aynı kimlikler, aynı etiketler; metinler çeviri değil uyarlamadır.
  * Dil İngilizceyken generator.js ve combat.js bütün lore metinlerini buradan çeker.
  *
@@ -17,7 +17,8 @@ window.ProjectIdle.loreDataEn = {
 
   /* Karakterde bulunmayan alanların yerine geçer. */
   fallback: {
-    soy: 'Lost Branch', yadigar: 'Nameless Keepsake', yadigarHikaye: 'Nobody asked where it came from, and it never brought it up.', sinerji: 'Sleeping Power'
+    soy: 'Lost Branch', yadigar: 'Nameless Keepsake', yadigarHikaye: 'Nobody asked where it came from, and it never brought it up.', sinerji: 'Sleeping Power',
+    zayiflik: 'Flawless'
   },
 
   /* ------------------------------------------------------------------ BELGE FORMATLARI (5 format, 130 şablon) */

@@ -1,4 +1,4 @@
-/* ui.js — v2.0
+/* ui.js — v2.1
  * DOM, animasyon, localStorage ve JSON yedekleme. Oyun kuralı içermez. */
 (function (PI) {
   'use strict';
@@ -60,9 +60,9 @@
       app: 'project-idle', version: D.version,
       roster: list(raw.roster).map(G.sanitize).filter((c) => c && !seen.has(c.id) && seen.add(c.id)),
       history: list(raw.history).filter((h) => h && typeof h === 'object').slice(0, 50)
-        .map((h) => ({ champion: text(h.champion), runnerUp: text(h.runnerUp), size: h.size === 16 ? 16 : 8, date: Number(h.date) || 0 })),
-      endless: list(raw.endless).filter((e) => e && Number.isFinite(e.stage)).slice(0, 10)
-        .map((e) => ({ name: text(e.name), race: text(e.race), stage: e.stage, foe: text(e.foe), date: Number(e.date) || 0 })),
+        .map((h) => ({ champion: text(h.champion), runnerUp: text(h.runnerUp), size: h.size === 16 ? 16 : 8, date: Number(h.date) || 0, spClass: G.get('spClass', h.spClass) ? h.spClass : null })),
+      endless: M.rankRuns(list(raw.endless).filter((e) => e && Number.isFinite(e.stage))
+        .map((e) => ({ name: text(e.name), race: text(e.race), stage: e.stage, foe: text(e.foe), date: Number(e.date) || 0, forged: e.forged === true || e.godMode === true, godMode: e.godMode === true }))),
       adventure: M.sanitizeAdventure(raw.adventure),
       settings: {
         speed: [0, 1, 2].includes(raw.settings && raw.settings.speed) ? raw.settings.speed : 1,
@@ -180,6 +180,17 @@
         lines: [(id === 'wander' ? T('tip.wander') + ' ' : '') + T('tip.boss', { n: dec(B.power, 2) }), T('tip.bossLoot')]
       };
     }
+    if (kind === 'sp') {
+      const stats = {};
+      G.STAT_IDS.forEach((stat, i) => { stats[stat] = Number(tip.split(':')[i + 1]); });
+      const { sp, breakdown } = G.calcSP(stats);
+      const next = G.nextClass(sp);
+      return {
+        label: T('sp.label'), icon: 'sp', title: 'SP ' + fmt(sp) + ' · ' + nameOf('spClass', G.classOf(stats).id), color: G.classOf(stats).color,
+        lines: G.STAT_IDS.map((stat) => T('sp.share', { stat: D.stats[stat].name, n: fmt(breakdown[stat]) })),
+        note: next ? T('sp.next', { ad: nameOf('spClass', next.id), n: next.min - sp }) : T('sp.top')
+      };
+    }
     const item = G.get(kind, id);
     const rarity = item.rarity && G.get('rarity', item.rarity);
     return {
@@ -275,6 +286,10 @@
   const fileNo = (c) => esc(c.id.slice(-6).toUpperCase());
   /* toUpperCase: nadirlik adları Türkçede de İngilizcedir, "EPİC" olmasın */
   const stamp = (text, cls) => '<span class="stamp' + (cls ? ' ' + cls : '') + '">' + esc(text.toUpperCase()) + '</span>';
+  /* Çarktan doğmayan karakterin damgası; çark karakterinde boştur. */
+  const originStamp = (c, cls) => (c.godMode ? stamp(T('stamp.god'), 'god ' + cls) : c.forged ? stamp(T('stamp.forged'), 'forged ' + cls) : '');
+  const classTag = (id) => '<span class="sp-class" style="--c:' + G.get('spClass', id).color + '">[' + esc(nameOf('spClass', id)) + ']</span>';
+  const spBadge = (stats) => '<span class="sp"' + tipFocus('sp:' + G.STAT_IDS.map((id) => stats[id]).join(':')) + '>SP <b>' + fmt(G.calcSP(stats).sp) + '</b> ' + classTag(G.classOf(stats).id) + '</span>';
   const kindLine = (c) => esc(nameOf('race', c.race)) + ' · ' + esc(nameOf('arch', c.arch));
   const bossBadge = (c) => (c.isBoss ? '<span class="tag boss' + (c.isWandering ? ' wandering' : '') + '"' + tipFocus(c.isWandering ? 'boss:wander' : 'boss:boss') + '>' + icon('boss') + ' ' + T(c.isWandering ? 'boss.wanderBadge' : 'boss.badge') + '</span>' : '');
   const elementChip = (id) => {
@@ -298,6 +313,7 @@
   const formatOptions = (selected) => G.activeLore().formats.map((f) => '<option value="' + f.id + '"' + (f.id === selected ? ' selected' : '') + '>' + f.name + '</option>').join('');
 
   function trait(kind, id, note) {
+    if (!id) return '<div class="trait flawless"><small>' + icon(kind) + ' ' + T('kind.' + kind) + '</small><b>' + T('weak.none') + '</b><p>' + T('weak.noneDesc') + '</p></div>';
     const item = G.get(kind, id);
     return '<div class="trait ' + kind + '"><small>' + icon(kind) + ' ' + T('kind.' + kind) + (kind === 'talent' ? ' · ' + nameOf('rarity', item.rarity) : '') + '</small><b>' +
       esc(nameOf(kind, id)) + '</b><p>' + esc(itemText(kind, item, 'desc')) + '</p>' + (note ? '<p class="note">' + esc(note) + '</p>' : '') + '</div>';
@@ -355,15 +371,15 @@
   }
 
   /* Kimlik kartının üst şeridi: solda dosya numarası, sağda nadirlik damgası */
-  const fileStrip = (no, mark) => '<div class="file-strip"><span class="file-no">' + T('card.file') + ' #' + no + '</span>' + mark + '</div>';
+  const fileStrip = (no, mark) => '<div class="file-strip"><span class="file-no">' + T('card.file') + ' #' + no + '</span><span class="stamps">' + mark + '</span></div>';
 
   function cardHTML(c, editable) {
     const r = rarityOf(c);
-    const talents = [c.talent, c.talent2].filter(Boolean).map((id) => trait('talent', id)).join('');
+    const talents = [c.talent, c.talent2].concat(c.extraTalents || []).filter(Boolean).map((id) => trait('talent', id)).join('');
     const rec = c.record;
-    return '<article class="card" style="--rarity:' + r.color + '">' + fileStrip(fileNo(c), stamp(nameOf('rarity', r.id))) +
+    return '<article class="card" style="--rarity:' + r.color + '">' + fileStrip(fileNo(c), originStamp(c, '') + stamp(nameOf('rarity', r.id))) +
       '<header>' + avatar(c, 112) + '<div>' + bossBadge(c) + '<h3>' + esc(c.name) + '</h3><p class="title">“' + esc(c.title) + '”</p>' +
-      '<p class="kind">' + kindLine(c) + ' ' + elementChip(c.element) + (c.scale ? ' <span class="chip">' + T('card.power', { n: fmt(c.scale) }) + '</span>' : '') + '</p></div></header>' +
+      '<p class="kind">' + kindLine(c) + ' ' + elementChip(c.element) + (c.scale ? ' <span class="chip">' + T('card.power', { n: fmt(c.scale) }) + '</span>' : '') + '</p>' + spBadge(c.stats) + '</div></header>' +
       '<p class="race-desc">' + esc(itemText('race', G.get('race', c.race), 'desc')) + '</p>' +
       '<div class="stat-list">' + statRows(c.stats) + '</div>' +
       synergyBlock(c) +
@@ -372,7 +388,7 @@
       backstoryHTML(c) + relationsHTML(c) +
       '<footer>' + (editable ? '<span>' + T('card.record', rec) + '</span>' : '') +
       '<div class="actions"><button type="button" data-act="copy">' + icon('copy') + ' ' + T('card.copy') + '</button>' +
-      (editable ? '<span class="reroll"><select data-act="format" aria-label="' + T('card.formatLabel') + '"><option value="">' + T('card.random') + '</option>' + formatOptions() + '</select><button type="button" data-act="reroll">' + T('card.reroll') + '</button></span><button type="button" data-act="edit">' + T('card.edit') + '</button>' : '') + '</div></footer>' +
+      (editable ? '<span class="reroll"><select data-act="format" aria-label="' + T('card.formatLabel') + '"><option value="">' + T('card.random') + '</option>' + formatOptions() + '</select><button type="button" data-act="reroll">' + T('card.reroll') + '</button></span><button type="button" data-act="edit">' + T('card.edit') + '</button><button type="button" data-act="remix">' + icon('forge') + ' ' + T('card.remix') + '</button>' : '') + '</div></footer>' +
       '</article>';
   }
 
@@ -430,6 +446,7 @@
     }));
     if (!onSave) return;
     box.querySelector('[data-act="edit"]').addEventListener('click', () => mountEditor(box, c, onSave));
+    box.querySelector('[data-act="remix"]').addEventListener('click', () => remix(c));
     box.querySelector('[data-act="reroll"]').addEventListener('click', () => {
       const format = box.querySelector('[data-act="format"]').value;
       G.rerollLore(c, state.roster, format);
@@ -463,6 +480,7 @@
       c.title = values.get('title').trim();
       LORE_FIELDS.concat('backstory').forEach((k) => { c.lore[k] = values.get(k).trim(); });
       c.lore.format = values.get('format') || null;
+      c.lore = Object.assign({}, c.lore); /* elle yazılan hikâye şablonundan ayrılır, Atölye onu yeniden yazmaz */
       onSave();
       mountCard(box, c, onSave);
       A.stamp();
@@ -792,6 +810,205 @@
     toast(T('toast.joined', { ad: created.name }));
   }
 
+  /* ================================================================ ATÖLYE
+   * forge.c canlı taslaktır; her değişiklik önce ona yazılır, G.settleForge kuralları uygular, sonra masa ve kart ondan çizilir. */
+  let forge = null; /* { c, picks: elle takılan sinerjiler, inherited: kopyalanan statlar, format: seçili belge formatı, changed: hikâye değişiklikleri bilmiyor, touched: kaydedilmemiş emek var, saved } */
+  const SLIDER = 1000; /* kaydırıcının adım sayısı */
+
+  /* Tanrı Modu'nda kaydırıcı logaritmiktir; yoksa bütün olağan değerler ilk pikselde kalırdı. */
+  const sliderToValue = (c, id, p) => (c.godMode ? Math.pow(G.forgeCap(c, id), p / SLIDER) : 1 + (G.forgeCap(c, id) - 1) * p / SLIDER);
+  const valueToSlider = (c, id, v) => Math.round(SLIDER * (c.godMode ? Math.log(v) / Math.log(G.forgeCap(c, id)) : (v - 1) / (G.forgeCap(c, id) - 1)));
+
+  function startForge(source) {
+    const c = G.toForge(source);
+    const natural = G.awakenedSynergies(c);
+    forge = { c, picks: c.godMode ? c.synergies.filter((id) => !natural.includes(id)) : [], inherited: Object.assign({}, c.stats), format: '', changed: false, touched: false, saved: false };
+    G.settleForge(c, forge.picks, forge.inherited);
+    renderForge();
+  }
+
+  function remix(c) {
+    if (forge.touched && !forge.saved && !confirm(T('ask.forge'))) return;
+    if ($('modal').open) $('modal').close();
+    startForge(c);
+    openTab('create');
+    openBench('forge');
+    window.scrollTo(0, 0);
+    toast(T('toast.remixed', { ad: c.name }));
+  }
+
+  function openBench(id) {
+    document.querySelectorAll('[data-bench]').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.bench === id);
+      $('bench-' + b.dataset.bench).hidden = b.dataset.bench !== id;
+    });
+  }
+
+  /* Alanlar: ad → [etiket, havuz, boş bırakılabilir mi]. "talent.1" ek yeteneğin, "synergy.1" serbest sinerjinin sırasıdır. */
+  function forgeFields(c) {
+    const extras = Array.from({ length: D.workshop.god.extraTalents }, (_, i) => ['talent.' + i, T('forge.extra', { n: i + 1 }), 'talent', D.talents, true]);
+    const synergies = Array.from({ length: D.workshop.god.synergies }, (_, i) => ['synergy.' + i, T('forge.synergy', { n: i + 1 }), 'synergy', D.synergies, true]);
+    return {
+      identity: [['rarity', D.rarities], ['race', D.races], ['arch', D.archetypes], ['element', D.elements]].map(([id, pool]) => [id, T('layer.' + id), id, pool]),
+      kit: [['talent', T('layer.talent'), 'talent', D.talents]]
+        .concat(G.get('chaos', c.chaos).special === 'secondTalent' ? [['talent2', T('forge.talent2'), 'talent', D.talents]] : [])
+        .concat(c.godMode ? extras : [])
+        .concat([
+          ['lineageFamily', T('forge.family'), 'family', D.lineages],
+          ['lineage', T('kind.lineage'), 'lineage', G.get('family', c.lineageFamily).powers],
+          ['relic', T('layer.relic'), 'relic', D.relics],
+          ['weakness', T('layer.weakness'), 'weakness', D.weaknesses, c.godMode],
+          ['chaos', T('layer.chaos'), 'chaos', D.chaos]
+        ])
+        .concat(c.godMode ? synergies : [])
+    };
+  }
+
+  function forgeValue(name) {
+    const { c, picks } = forge;
+    const [kind, i] = name.split('.');
+    if (i === undefined) return c[name] || '';
+    return (kind === 'talent' ? c.extraTalents || [] : picks)[i] || '';
+  }
+
+  /* Başka bir kutuda duran yetenek ya da sinerji ikinci kez seçilemez. */
+  function forgeOptions([name, , kind, pool, optional]) {
+    const { c, picks } = forge;
+    const own = forgeValue(name);
+    const used = kind === 'talent' ? [c.talent, c.talent2].concat(c.extraTalents || []) : kind === 'synergy' ? picks : [];
+    return (optional ? '<option value="">' + T(name === 'weakness' ? 'weak.none' : 'forge.empty') + '</option>' : '') + pool.map((x) =>
+      '<option value="' + x.id + '"' + (x.id !== own && used.includes(x.id) ? ' disabled' : '') + '>' + esc(nameOf(kind, x.id)) + (x.rarity ? ' · ' + nameOf('rarity', x.rarity) : '') + '</option>').join('');
+  }
+
+  /* İskelet yalnızca dil, mod ya da kutu sayısı değişince yeniden kurulur; yazarken odak ve imleç yerinde kalır. */
+  function renderForge() {
+    const { c } = forge;
+    const fields = forgeFields(c);
+    const select = ([name, label]) => '<label>' + label + '<select name="' + name + '"></select></label>';
+    const focused = $('forgeForm').contains(document.activeElement) && document.activeElement.name;
+    const group = (title, body) => '<fieldset><legend>' + title + '</legend>' + body + '</fieldset>';
+    setHTML('forgeForm', '<h2>' + T('forge.title') + '</h2>' +
+      '<label class="god-switch"><input type="checkbox" role="switch" name="godMode"><span><b>' + icon('warn') + ' ' + T('forge.god') + '</b><small>' + T('forge.godHint') + '</small></span></label>' +
+      group(T('forge.identity'), '<div class="forge-name"><label>' + T('edit.name') + '<input name="name" maxlength="40"></label><button type="button" data-act="name" aria-label="' + T('forge.randomName') + '" title="' + T('forge.randomName') + '">' + icon('dice') + '</button></div>' +
+        '<div class="forge-grid">' + fields.identity.map(select).join('') + '</div>') +
+      group(T('forge.stats'), G.STAT_IDS.map((id) => '<div class="forge-stat"><span class="stat-name">' + icon(id) + ' ' + D.stats[id].name + '</span>' +
+        '<input type="range" name="slide.' + id + '" min="0" max="' + SLIDER + '" aria-label="' + T('forge.slider', { stat: D.stats[id].name }) + '">' +
+        '<input type="number" name="stat.' + id + '" min="1" max="' + G.forgeCap(c, id) + '" step="any" inputmode="decimal" aria-label="' + D.stats[id].name + '"><p id="forge-' + id + '"></p></div>').join('') +
+        '<p class="hint">' + T('forge.statsHint') + '</p>') +
+      group(T('forge.kit'), '<div class="forge-grid">' + fields.kit.map(select).join('') + '</div>') +
+      group(T('forge.lab'), '<div id="forgeLab" class="lab"></div>') +
+      group(T('forge.lore'), '<label>' + T('edit.format') + '<select name="format"><option value="">' + T('card.random') + '</option>' + formatOptions() + '</select></label><p class="hint" id="forgeStale">' + T('forge.stale') + '</p>' +
+        '<div class="actions"><button type="button" data-act="lore">' + T('forge.reroll') + '</button><button type="button" class="primary" data-act="save"></button></div>'));
+
+    const el = $('forgeForm').elements;
+    fields.identity.concat(fields.kit).forEach((field) => {
+      setBox(el[field[0]], forgeOptions(field));
+      el[field[0]].value = forgeValue(field[0]);
+    });
+    el.format.value = forge.format;
+    el.godMode.checked = !!c.godMode;
+    if (document.activeElement !== el.name) el.name.value = c.name;
+    const { breakdown } = G.calcSP(c.stats);
+    G.STAT_IDS.forEach((id) => {
+      const tier = G.tierOf(id, c.stats[id]).label;
+      const slide = el['slide.' + id];
+      if (document.activeElement !== slide) slide.value = valueToSlider(c, id, c.stats[id]);
+      slide.setAttribute('aria-valuetext', fmt(c.stats[id]) + ', ' + tier);
+      if (document.activeElement !== el['stat.' + id]) el['stat.' + id].value = c.stats[id];
+      setHTML('forge-' + id, '<span>' + tier + '</span><b>+' + fmt(breakdown[id]) + ' SP</b>');
+    });
+    if (focused && el[focused]) el[focused].focus(); /* iskelet yeniden kurulduysa odak kaybolmuştur */
+    renderLab();
+    $('forgeStale').hidden = !forge.changed;
+    const button = $('forgeForm').querySelector('[data-act="save"]');
+    button.disabled = forge.saved;
+    button.textContent = T(forge.saved ? 'card.saved' : 'card.save');
+    mountCard($('forgeCard'), c, null);
+  }
+
+  function renderLab() {
+    const { c } = forge;
+    const report = G.synergyReport(c);
+    const need = D.synergyRules.minSources;
+    const chip = (id) => '<span class="tag src-synergy"' + tipFocus('synergy:' + id) + '>' + icon('synergy') + ' ' + esc(nameOf('synergy', id)) + '</span>';
+    const max = c.godMode ? D.workshop.god.synergies : D.synergyRules.max;
+    const row = (title, body) => '<h4>' + title + '</h4><div class="lab-row">' + body + '</div>';
+    setHTML('forgeLab', row(T('forge.active', { n: c.synergies.length, max }), c.synergies.map(chip).join('') || '<p class="muted">' + T('forge.noActive', { n: need }) + '</p>') +
+      (report.waiting.length ? row(T('forge.waiting'), report.waiting.map(chip).join('')) : '') +
+      row(T('forge.near'), report.near.map((x) => '<span class="tag near"' + tipFocus('synergy:' + x.id) + '>' + esc(nameOf('synergy', x.id)) + ' <b>+1 ' + esc(tagName(x.tag)) + '</b></span>').join('') || '<p class="muted">' + T('forge.noNear') + '</p>') +
+      row(T('forge.tags'), report.tags.map((t) => '<span class="tag lab-tag' + (t.n >= need ? ' full' : '') + '">' + esc(tagName(t.id)) + ' (' + t.n + '/' + need + ')</span>').join('')));
+  }
+
+  /* Taslak değişti: kurallar işler, kaydedilmiş hâlinden ayrılır. */
+  function forgeChanged() {
+    const { c } = forge;
+    if (forge.saved) { c.id = G.newId(); forge.saved = false; }
+    forge.touched = true;
+    forge.changed = !G.settleForge(c, forge.picks, forge.inherited);
+    renderForge();
+  }
+
+  function onForgeInput(ev) {
+    const { c } = forge;
+    const [kind, id] = ev.target.name.split('.');
+    if (kind === 'name') c.name = ev.target.value.trim() || c.name;
+    else if (kind === 'slide') c.stats[id] = sliderToValue(c, id, Number(ev.target.value));
+    /* Kutu boşken ya da sayı yarımken eski değer kalır. */
+    else if (kind === 'stat') { if (!(ev.target.valueAsNumber > 0)) return; c.stats[id] = ev.target.valueAsNumber; } else return;
+    /* Elle verilen değer, kopyadan gelen sınır aşımının yerine geçer. */
+    if (kind !== 'name') {
+      delete forge.inherited[id];
+      c.chaosNote = ''; /* kaosun çarkta yaptığı değişikliğin notu artık bu statları anlatmıyor */
+    }
+    forgeChanged();
+  }
+
+  function onForgeChange(ev) {
+    const { c, picks } = forge;
+    const { name, value } = ev.target;
+    const [kind, i] = name.split('.');
+    if (name === 'format') { forge.format = value; return; }
+    /* Kutudan çıkarken yazılan sayı, sınırlanmış hâline döner. */
+    if (kind === 'stat') ev.target.value = c.stats[i];
+    if (kind === 'name') ev.target.value = c.name;
+    if (kind === 'stat' || kind === 'name' || kind === 'slide') return;
+    if (name === 'godMode') {
+      if (ev.target.checked) c.godMode = true; else { delete c.godMode; forge.picks = []; forge.inherited = {}; }
+    } else if (kind === 'synergy') {
+      picks[i] = value;
+      forge.picks = picks.filter(Boolean);
+    } else if (i !== undefined) {
+      const extras = (c.extraTalents || []).slice();
+      extras[i] = value;
+      c.extraTalents = extras.filter(Boolean);
+    } else c[name] = value || null;
+    if (name === 'chaos') c.chaosNote = '';
+    forgeChanged();
+  }
+
+  function onForgeClick(ev) {
+    const button = ev.target.closest('[data-act]');
+    if (!button) return;
+    const { c } = forge;
+    if (button.dataset.act === 'name') {
+      c.name = G.makeName();
+      forgeChanged();
+    } else if (button.dataset.act === 'lore') {
+      G.rerollLore(c, state.roster, $('forgeForm').elements.format.value);
+      forgeChanged();
+      A.stamp();
+    } else if (button.dataset.act === 'save' && !forge.saved) {
+      /* Kadroya kopyası girer; masadaki taslak üzerinde çalışılmaya devam edilebilir. */
+      state.roster.push(Object.assign(JSON.parse(JSON.stringify(c)), { createdAt: Date.now() }));
+      forge.saved = true;
+      save();
+      renderRoster();
+      renderForge();
+      A.stamp();
+      toast(T('toast.joined', { ad: c.name }));
+    }
+  }
+
   /* ================================================================ ARENA */
   const EVENT_MS = { clash: 2200, lore: 900, round: 220, hit: 520, dodge: 480, death: 700, end: 400 };
 
@@ -799,7 +1016,7 @@
   function traitTags(c) {
     const chip = (kind, mark, id) => '<span class="tag src-' + kind + '"' + tipFocus(kind + ':' + id) + '>' + icon(mark) + ' ' + esc(nameOf(kind, id)) + '</span>';
     return [c.talent, c.talent2].filter(Boolean).map((id) => chip('talent', 'talent', id))
-      .concat((c.extraTalents || []).map((id) => chip('talent', 'boss', id)))
+      .concat((c.extraTalents || []).map((id) => chip('talent', c.race ? 'talent' : 'boss', id)))
       .concat(c.lineage ? chip('lineage', c.lineageFamily, c.lineage) : [])
       .concat(c.relic ? chip('relic', c.relic, c.relic) : [])
       .concat((c.synergies || []).map((id) => chip('synergy', 'synergy', id)))
@@ -842,6 +1059,7 @@
         panel.style.setProperty('--rarity', c.rarity ? rarityOf(c).color : '#5d9c7e');
         panel.innerHTML = '<div class="f-head">' + avatar(c) + '<div><small class="rarity">' + rarity + '</small><b class="side' + i + '">' + esc(c.name) + '</b><small>' +
           (c.race ? kindLine(c) : T('arena.adapting')) + '</small></div></div>' +
+          '<div class="f-sp">' + spBadge(c.stats) + originStamp(c, 'mini-stamp') + '</div>' +
           '<div class="f-chips">' + bossBadge(c) + '<span class="f-el">' + elementChip(c.element) + '</span>' + traitTags(c) + '</div>' +
           '<div class="hp"><i class="hp-fill"></i><i class="hp-shield"></i><span></span></div><div class="f-status"></div>' +
           '<ul class="f-tiers">' + tierItems(c.stats, tipFocus) + '</ul>' +
@@ -930,10 +1148,14 @@
   let rosterBusy = false;
   let tournament = null;
   let tourSize = 8;
+  let classFilter = '';  /* boş: bütün sıkletler */
+  let originFilter = ''; /* boş, 'wheel' ya da 'forged' */
 
   const SORTS = {
     new: (a, b) => b.createdAt - a.createdAt,
     rarity: (a, b) => G.rarityIndex(b.rarity) - G.rarityIndex(a.rarity),
+    spHigh: (a, b) => G.calcSP(b.stats).sp - G.calcSP(a.stats).sp,
+    spLow: (a, b) => G.calcSP(a.stats).sp - G.calcSP(b.stats).sp,
     goat: (a, b) => b.record.goat - a.record.goat || b.record.w - a.record.w,
     wins: (a, b) => b.record.w - a.record.w || a.record.l - b.record.l,
     endless: (a, b) => b.record.endless - a.record.endless
@@ -948,20 +1170,41 @@
     else if (state.roster[fallbackIndex]) select.value = state.roster[fallbackIndex].id;
   }
 
+  function renderFilters() {
+    setHTML('classFilter', '<button type="button" data-class="">' + T('filter.all') + '</button>' +
+      D.spClasses.map((k) => '<button type="button" data-class="' + k.id + '" aria-label="' + esc(nameOf('spClass', k.id)) + '">' + k.name.charAt(0) + '</button>').join(''));
+    document.querySelectorAll('[data-class]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.class ? b.dataset.class === classFilter : !classFilter && !originFilter));
+    document.querySelectorAll('[data-origin]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.origin === originFilter));
+  }
+
+  /* Açık filtreye yeniden basmak onu kaldırır; "Tümü" ikisini birden kaldırır. */
+  function onFilterClick(ev) {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.origin) originFilter = originFilter === b.dataset.origin ? '' : b.dataset.origin;
+    else {
+      classFilter = classFilter === b.dataset.class ? '' : b.dataset.class;
+      if (!b.dataset.class) originFilter = '';
+    }
+    renderRoster();
+  }
+
   function renderRoster() {
-    const list = state.roster.slice().sort(SORTS[$('rosterSort').value]);
-    $('rosterCount').textContent = list.length;
+    renderFilters();
+    const list = state.roster.filter((c) => M.fitsClass(c, classFilter) && (!originFilter || (originFilter === 'forged') === !!c.forged)).sort(SORTS[$('rosterSort').value]);
+    $('rosterCount').textContent = state.roster.length;
     $('selectedCount').textContent = selected.size;
     $('rosterGrid').innerHTML = list.map((c) => {
       const r = c.record;
       return '<article class="mini" style="--rarity:' + rarityOf(c).color + '" data-id="' + esc(c.id) + '">' +
         '<div class="f-head">' + avatar(c) + '<div><small class="rarity">' + nameOf('rarity', c.rarity) + (r.goat ? ' · ' + icon('trophy') + ' ' + r.goat : '') + '</small><b>' + esc(c.name) + '</b><small>' + kindLine(c) + '</small></div></div>' +
         '<p class="title">“' + esc(c.title) + '”</p>' +
+        '<div class="f-sp">' + spBadge(c.stats) + originStamp(c, 'mini-stamp') + '</div>' +
         '<ul class="f-tiers">' + tierItems(c.stats, tipAttr) + '</ul>' +
         '<p class="record"><span>' + T('roster.wins') + ' <b>' + r.w + '</b></span><span>' + T('roster.losses') + ' <b>' + r.l + '</b></span><span>Endless <b>' + r.endless + '</b></span></p>' +
         '<div class="mini-actions"><label class="check"><input type="checkbox" data-act="select"' + (selected.has(c.id) ? ' checked' : '') + '> ' + T('roster.select') + '</label>' +
-        '<button type="button" class="small" data-act="copy">' + T('card.copy') + '</button><button type="button" class="small" data-act="open">' + T('roster.open') + '</button><button type="button" class="small danger" data-act="delete">' + T('roster.delete') + '</button></div></article>';
-    }).join('') || '<p class="empty">' + T('roster.empty') + '</p>';
+        '<button type="button" class="small" data-act="copy">' + T('card.copy') + '</button><button type="button" class="small" data-act="open">' + T('roster.open') + '</button><button type="button" class="small" data-act="remix">' + T('card.remix') + '</button><button type="button" class="small danger" data-act="delete">' + T('roster.delete') + '</button></div></article>';
+    }).join('') || '<p class="empty">' + T(state.roster.length ? 'filter.empty' : 'roster.empty') + '</p>';
     fillSelect($('duelA'), 0);
     fillSelect($('duelB'), 1);
     if ($('duelA').value === $('duelB').value) {
@@ -984,6 +1227,8 @@
       openCard(c);
     } else if (act === 'copy') {
       copyCode(c);
+    } else if (act === 'remix') {
+      remix(c);
     } else if (act === 'delete' && confirm(T('ask.delete', { ad: c.name }))) {
       state.roster.splice(state.roster.indexOf(c), 1);
       selected.delete(c.id);
@@ -1043,8 +1288,14 @@
     if (rosterBusy) return;
     const chosen = state.roster.filter((c) => selected.has(c.id));
     if (chosen.length > tourSize) { toast(T('toast.tooMany', { max: tourSize, n: chosen.length })); return; }
+    const classId = $('tourClass').value;
+    const misfits = chosen.filter((c) => !M.fitsClass(c, classId));
+    if (misfits.length) {
+      toast(T('toast.wrongClass', { sinif: nameOf('spClass', classId), n: misfits.length, ad: misfits.slice(0, 3).map((c) => c.name).join(', ') + (misfits.length > 3 ? '…' : '') }));
+      return;
+    }
     if (tournament && !tournament.champion && !confirm(T('ask.tournament'))) return;
-    tournament = M.createTournament(M.fillEntrants(chosen, state.roster, tourSize));
+    tournament = M.createTournament(M.fillEntrants(chosen, state.roster, tourSize, classId), classId);
     renderBracket();
     syncButtons();
   }
@@ -1053,6 +1304,8 @@
     const t = tournament;
     if (!t) return;
     const current = M.currentMatch(t);
+    $('tourInfo').hidden = false;
+    $('tourInfo').innerHTML = T('tour.info', { ad: t.spClass ? classTag(t.spClass) : T('tour.open') });
     const slot = (m, c) => '<span class="' + (m.winner ? (m.winner === c ? 'win' : 'lose') : '') + '"' + (c ? ' style="--rarity:' + rarityOf(c).color + '"' : '') + '>' +
       (c ? charSigil(c, 18) + ' ' + esc(c.name) + (c.guest ? ' <small>' + T('tour.guest') + '</small>' : '') : '—') + '</span>';
     $('bracket').innerHTML = t.rounds.map((matches, i) => '<div class="round"><h3>' + M.roundName(t, i) + '</h3><div class="matches">' +
@@ -1073,7 +1326,7 @@
       await arenaRoster.play(m.a, m.b, fight.result);
       M.resolveMatch(t, fight);
       if (t.champion) {
-        state.history.unshift({ champion: t.champion.name, runnerUp: t.runnerUp.name, size: t.size, date: Date.now() });
+        state.history.unshift({ champion: t.champion.name, runnerUp: t.runnerUp.name, size: t.size, date: Date.now(), spClass: t.spClass });
         state.history.length = Math.min(state.history.length, 50);
         renderHistory();
         toast(T('toast.champion', { ad: t.champion.name }));
@@ -1087,10 +1340,16 @@
     syncButtons();
   }
 
+  function renderClassPicker() {
+    const keep = $('tourClass').value;
+    $('tourClass').innerHTML = '<option value="">' + T('tour.open') + '</option>' + D.spClasses.map((k) => '<option value="' + k.id + '">' + esc(nameOf('spClass', k.id)) + '</option>').join('');
+    $('tourClass').value = keep;
+  }
+
   const dateText = (ms) => (ms ? new Date(ms).toLocaleDateString(I18N.locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
   function renderHistory() {
-    $('historyList').innerHTML = state.history.map((h) => '<li>' + T('tour.entry', { ad: esc(h.champion), hedef: esc(h.runnerUp), n: h.size, date: dateText(h.date) }) + '</li>').join('') ||
+    $('historyList').innerHTML = state.history.map((h) => '<li>' + T('tour.entry', { ad: esc(h.champion), hedef: esc(h.runnerUp), n: h.size, date: dateText(h.date), sinif: h.spClass ? classTag(h.spClass) + ' ' : '' }) + '</li>').join('') ||
       '<li class="muted">' + T('tour.none') + '</li>';
   }
 
@@ -1099,6 +1358,7 @@
   let endlessRun = null;
   let endlessOn = false;   /* oyuncu koşunun sürmesini istiyor */
   let endlessBusy = false; /* döngü hâlâ çalışıyor */
+  let endlessBoard = 'official'; /* 'official': yalnızca çark karakterleri, 'all': hepsi */
 
   /* Koşu kaydında ırkın Türkçe adı durur. */
   const raceText = (name) => itemText('race', D.races.find((r) => r.name === name) || { name }, 'name');
@@ -1108,7 +1368,8 @@
     $('endlessInfo').innerHTML = !run ? T('endless.idle')
       : run.over ? T('endless.over', { ad: esc(run.char.name), n: run.stage, best: run.char.record.endless })
         : T('endless.now', { ad: esc(run.char.name), n: run.stage, hp: fmt(run.hp), power: fmt(run.foe.scale) });
-    $('endlessTop').innerHTML = state.endless.map((e) => '<li><b>Stage ' + e.stage + '</b> ' + esc(e.name) + ' <small>' + esc(raceText(e.race)) + ' · ' + T('endless.by') + ': ' + esc(e.foe) + ' · ' + dateText(e.date) + '</small></li>').join('') ||
+    document.querySelectorAll('[data-board]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.board === endlessBoard));
+    $('endlessTop').innerHTML = state.endless.filter((e) => endlessBoard === 'all' || !e.forged).slice(0, 10).map((e) => '<li><b>Stage ' + e.stage + '</b> ' + esc(e.name) + ' ' + originStamp(e, 'mini-stamp') + ' <small>' + esc(raceText(e.race)) + ' · ' + T('endless.by') + ': ' + esc(e.foe) + ' · ' + dateText(e.date) + '</small></li>').join('') ||
       '<li class="muted">' + T('endless.none') + '</li>';
   }
 
@@ -1139,9 +1400,8 @@
       M.resolveEndless(run, result);
       run.char.record.endless = Math.max(run.char.record.endless, run.stage);
       if (run.over) {
-        state.endless.push({ name: run.char.name, race: G.get('race', run.char.race).name, stage: run.stage, foe: foe.name, date: Date.now() });
-        state.endless.sort((x, y) => y.stage - x.stage);
-        state.endless.length = Math.min(state.endless.length, 10);
+        state.endless.push({ name: run.char.name, race: G.get('race', run.char.race).name, stage: run.stage, foe: foe.name, date: Date.now(), forged: !!run.char.forged, godMode: !!run.char.godMode });
+        state.endless = M.rankRuns(state.endless);
         endlessOn = false;
         renderRoster();
       }
@@ -1199,11 +1459,11 @@
   function renderAutopsy() {
     const a = state.adventure.autopsy;
     if (!a) { setHTML('advAutopsy', '<p class="muted">' + T('autopsy.none') + '</p>'); return; }
-    const w = G.get('weakness', a.foe.weakness);
+    const w = a.foe.weakness && G.get('weakness', a.foe.weakness);
     setHTML('advAutopsy', '<div class="autopsy" style="--rarity:' + rarityOf(a.foe).color + '">' +
       '<div class="file-strip"><span class="file-no">' + T('autopsy.case') + ' #' + String(state.adventure.rebirths).padStart(4, '0') + '</span>' + stamp(T('autopsy.stamp'), 'dead') + '</div><div class="f-head">' + avatar(a.foe, 72) +
       '<div><small>' + T('autopsy.cause') + '</small><b>' + esc(a.foe.name) + '</b><span class="title">“' + esc(a.foe.title) + '”</span><small>' + kindLine(a.foe) + ' ' + bossBadge(a.foe) + '</small></div></div>' +
-      '<p class="weak">' + T('autopsy.weakness') + ': <span class="tag src-weakness"' + tipFocus('weakness:' + w.id) + '>' + icon('weakness') + ' ' + esc(nameOf('weakness', w.id)) + '</span> <small>' + esc(itemText('weakness', w, 'desc')) + '</small></p>' +
+      '<p class="weak">' + T('autopsy.weakness') + ': ' + (w ? '<span class="tag src-weakness"' + tipFocus('weakness:' + w.id) + '>' + icon('weakness') + ' ' + esc(nameOf('weakness', w.id)) + '</span> <small>' + esc(itemText('weakness', w, 'desc')) + '</small>' : T('weak.none')) + '</p>' +
       '<div class="tiles">' + tile(T('autopsy.stage'), a.stage) + tile(T('autopsy.essence'), '+' + fmt(a.essence)) + tile(T('autopsy.kills'), a.kills) +
       tile(T('autopsy.top'), a.topStat ? D.stats[a.topStat].name + ' +' + fmt(a.topAmount) : T('autopsy.nothing')) + tile(T('autopsy.maxHit'), fmt(a.maxHit)) + '</div>' +
       '<button type="button" class="small" data-act="killer">' + T('autopsy.card') + '</button></div>');
@@ -1337,6 +1597,7 @@
     renderLayers();
     renderSaveButton();
     redraws.forEach((redraw) => redraw());
+    renderForge();
     renderRoster();
     renderBracket();
     renderHistory();
@@ -1352,6 +1613,7 @@
     translateStatic(document);
     renderLangButtons();
     renderSound();
+    renderClassPicker();
   }
 
   function init() {
@@ -1394,6 +1656,17 @@
     $('btnQuick').addEventListener('click', quickGenerate);
     $('btnSave').addEventListener('click', saveCreated);
 
+    document.querySelectorAll('[data-bench]').forEach((b) => b.addEventListener('click', () => openBench(b.dataset.bench)));
+    $('forgeForm').addEventListener('input', onForgeInput);
+    $('forgeForm').addEventListener('change', onForgeChange);
+    $('forgeForm').addEventListener('click', onForgeClick);
+    $('forgeForm').addEventListener('submit', (ev) => ev.preventDefault());
+    document.querySelectorAll('.filters').forEach((box) => box.addEventListener('click', onFilterClick));
+    document.querySelectorAll('[data-board]').forEach((b) => b.addEventListener('click', () => {
+      endlessBoard = b.dataset.board;
+      renderEndless();
+    }));
+
     $('rosterGrid').addEventListener('click', onRosterClick);
     $('rosterSort').addEventListener('change', renderRoster);
     $('codeForm').addEventListener('submit', addByCode);
@@ -1425,6 +1698,7 @@
 
     renderSpeed();
     resetDraft();
+    startForge(G.generate());
     renderRoster();
     renderHistory();
     renderEndless();

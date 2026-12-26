@@ -1,8 +1,8 @@
-/* data.js — v2.0
+/* data.js — v2.1
  * Oyunun kural içeriği burada, saf veri olarak durur. Lore metinleri lore-data.js'te, mantık diğer dosyalardadır.
  *
  * KOŞULLU AĞIRLIK
- *   stat  : { hp, str, def, spd } kademe eğilimi. + yukarı, - aşağı büker (yaklaşık -2..+2).
+ *   stat  : { hp, str, def, spd } kademe eğilimi. + yukarı, - aşağı büker (yaklaşık -2..+2). Merkezi nadirlik belirler, eğilim onu az kaydırır.
  *   likes : { etiket: çarpan }. Sonraki katmanlarda bu etiketi taşıyan öğelerin ağırlığını çarpar.
  *   tags  : öğenin taşıdığı etiketler. Element kimlikleri de etikettir (fire, water, ...).
  *
@@ -19,16 +19,41 @@ window.ProjectIdle = window.ProjectIdle || {};
 window.ProjectIdle.data = {
   /* Oyunun adı yalnızca buradan okunur: sekme başlığı, logo, yedek dosyasının adı ve metinler. */
   name: 'Fatewheel: Spinbound',
-  version: '2.0',
+  version: '2.1',
 
-  /* ------------------------------------------------------------------ NADİRLİK */
+  /* ------------------------------------------------------------------ NADİRLİK
+   * weight: çarktaki payı. Stat kademelerinin dağılımı bir çan eğrisidir:
+   *   target: eğrinin merkezi (0 en alt, 1 en üst kademe). spread: eğrinin genişliği.
+   *   miracle: her kademeye eklenen sabit pay; merkezden uzak kademeleri nadir ama mümkün kılar. */
   rarities: [
-    { id: 'common', name: 'Common', weight: 50, color: '#8c8578', bias: 0 },
-    { id: 'rare', name: 'Rare', weight: 25, color: '#5c8eb8', bias: 0.5 },
-    { id: 'epic', name: 'Epic', weight: 15, color: '#9c73b8', bias: 1.1 },
-    { id: 'legendary', name: 'Legendary', weight: 8, color: '#d19b38', bias: 1.8 },
-    { id: 'mythic', name: 'Mythic', weight: 2, color: '#d63e47', bias: 2.8 }
+    { id: 'common', name: 'Common', weight: 50, color: '#8c8578', target: 0.11, spread: 0.14, miracle: 0.0025 },
+    { id: 'rare', name: 'Rare', weight: 25, color: '#5c8eb8', target: 0.30, spread: 0.16, miracle: 0.004 },
+    { id: 'epic', name: 'Epic', weight: 15, color: '#9c73b8', target: 0.52, spread: 0.17, miracle: 0.006 },
+    { id: 'legendary', name: 'Legendary', weight: 8, color: '#d19b38', target: 0.76, spread: 0.15, miracle: 0.005 },
+    { id: 'mythic', name: 'Mythic', weight: 2, color: '#d63e47', target: 0.94, spread: 0.13, miracle: 0.002 }
   ],
+  /* Irk, arketip ve element eğilimlerinin toplamı merkezi bu oranda kaydırır; merkez lo–hi dışına çıkmaz. */
+  statRules: { pull: 0.085, lo: 0.03, hi: 0.98 },
+
+  /* ------------------------------------------------------------------ SIKLETLER
+   * min: sıkletin başladığı Overall SP; bir sonrakinin başladığı yerde biter.
+   * guest: turnuvada bu sıklete üretilen konukların nadirliği. */
+  spClasses: [
+    { id: 'F', name: 'F · Sokak', min: 0, color: '#8c8578', guest: 'common' },
+    { id: 'D', name: 'D · Bölge', min: 200, color: '#7a9b8c', guest: 'common' },
+    { id: 'C', name: 'C · Şehir', min: 350, color: '#5c8eb8', guest: 'rare' },
+    { id: 'B', name: 'B · Kıta', min: 500, color: '#8b75b8', guest: 'epic' },
+    { id: 'A', name: 'A · Gezegen', min: 650, color: '#c89b46', guest: 'legendary' },
+    { id: 'S', name: 'S · Yıldız', min: 800, color: '#d96b38', guest: 'mythic' },
+    { id: 'OMEGA', name: 'Ω · İlahi', min: 930, color: '#c43b35', guest: 'mythic' }
+  ],
+
+  /* ------------------------------------------------------------------ ATÖLYE
+   * statCap: standart üst sınır, kademe tavanının katı. god: Tanrı Modu'nun stat sınırları. */
+  workshop: {
+    statCap: 1.5,
+    god: { stats: { hp: 999999, str: 99999, def: 99999, spd: 99999 }, extraTalents: 3, synergies: 3 }
+  },
 
   /* ------------------------------------------------- POWERSCALING KADEMELERİ
    * min: kademenin başladığı sayısal değer. max: son kademenin üst sınırı.
@@ -37,55 +62,55 @@ window.ProjectIdle.data = {
     hp: {
       name: 'HP', long: 'Dayanıklılık', desc: 'Yere yığılmadan önce dayanabileceğin toplam hasar.', max: 390, avg: 200,
       tiers: [
-        { name: 'Kırılgan', min: 130, weight: 14 },
-        { name: 'Çelik', min: 150, weight: 24 },
-        { name: 'Kale', min: 175, weight: 25 },
-        { name: 'Titanyum', min: 205, weight: 18 },
-        { name: 'Tektonik', min: 240, weight: 11 },
-        { name: 'Kozmik', min: 280, weight: 6 },
-        { name: 'Ölümsüz (Immortal)', min: 330, weight: 2 }
+        { name: 'Kırılgan', min: 130 },
+        { name: 'Çelik', min: 150 },
+        { name: 'Kale', min: 175 },
+        { name: 'Titanyum', min: 205 },
+        { name: 'Tektonik', min: 240 },
+        { name: 'Kozmik', min: 280 },
+        { name: 'Ölümsüz (Immortal)', min: 330 }
       ]
     },
     str: {
       name: 'STR', long: 'Saldırı Gücü', desc: 'Temel saldırı gücü. Darbelerin, gerçek hasarın ve Yanma, Zehir, Kanama hasarının büyüklüğünü belirler.', max: 55, avg: 23,
       tiers: [
-        { name: 'Sokak', min: 14, weight: 10 },
-        { name: 'Bina', min: 16, weight: 18 },
-        { name: 'Şehir Bloğu', min: 18.5, weight: 20 },
-        { name: 'Şehir', min: 21, weight: 17 },
-        { name: 'Dağ', min: 24, weight: 13 },
-        { name: 'Kıta', min: 27.5, weight: 9 },
-        { name: 'Gezegen', min: 31.5, weight: 6 },
-        { name: 'Yıldız', min: 36, weight: 4 },
-        { name: 'Galaksi', min: 41, weight: 2 },
-        { name: 'Evrensel (Universal)', min: 47, weight: 1 }
+        { name: 'Sokak', min: 14 },
+        { name: 'Bina', min: 16 },
+        { name: 'Şehir Bloğu', min: 18.5 },
+        { name: 'Şehir', min: 21 },
+        { name: 'Dağ', min: 24 },
+        { name: 'Kıta', min: 27.5 },
+        { name: 'Gezegen', min: 31.5 },
+        { name: 'Yıldız', min: 36 },
+        { name: 'Galaksi', min: 41 },
+        { name: 'Evrensel (Universal)', min: 47 }
       ]
     },
     def: {
       name: 'DEF', long: 'Savunma', desc: 'Alınan darbe hasarını azaltır. Gerçek hasarı ve durum etkilerini durdurmaz.', max: 55, avg: 17,
       tiers: [
-        { name: 'Kırılgan', min: 6, weight: 14 },
-        { name: 'Çelik', min: 9, weight: 24 },
-        { name: 'Kale', min: 13, weight: 25 },
-        { name: 'Titanyum', min: 18, weight: 18 },
-        { name: 'Tektonik', min: 24, weight: 11 },
-        { name: 'Kozmik', min: 32, weight: 6 },
-        { name: 'Ölümsüz (Immortal)', min: 42, weight: 2 }
+        { name: 'Kırılgan', min: 6 },
+        { name: 'Çelik', min: 9 },
+        { name: 'Kale', min: 13 },
+        { name: 'Titanyum', min: 18 },
+        { name: 'Tektonik', min: 24 },
+        { name: 'Kozmik', min: 32 },
+        { name: 'Ölümsüz (Immortal)', min: 42 }
       ]
     },
     spd: {
       name: 'SPD', long: 'Hız', desc: 'Turda ilk vuranı belirler. Rakipten hızlı olmak kaçınma şansını artırır ve ek hamle şansı verir.', max: 75, avg: 22,
       tiers: [
-        { name: 'Salyangoz / Yavaş', min: 10, weight: 10 },
-        { name: 'Ortalama', min: 13, weight: 18 },
-        { name: 'Atletik', min: 16, weight: 20 },
-        { name: 'Subsonic', min: 20, weight: 17 },
-        { name: 'Supersonic', min: 24, weight: 13 },
-        { name: 'Hypersonic', min: 29, weight: 9 },
-        { name: 'Işık Hızı (Relativistic)', min: 35, weight: 6 },
-        { name: 'FTL', min: 42, weight: 4 },
-        { name: 'MFTL+', min: 50, weight: 2 },
-        { name: 'Ölçülemez (Immeasurable)', min: 60, weight: 1 }
+        { name: 'Salyangoz / Yavaş', min: 10 },
+        { name: 'Ortalama', min: 13 },
+        { name: 'Atletik', min: 16 },
+        { name: 'Subsonic', min: 20 },
+        { name: 'Supersonic', min: 24 },
+        { name: 'Hypersonic', min: 29 },
+        { name: 'Işık Hızı (Relativistic)', min: 35 },
+        { name: 'FTL', min: 42 },
+        { name: 'MFTL+', min: 50 },
+        { name: 'Ölçülemez (Immeasurable)', min: 60 }
       ]
     }
   },

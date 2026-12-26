@@ -1,4 +1,4 @@
-/* combat.js — v2.0
+/* combat.js — v2.1
  * Sıra tabanlı otomatik savaş motoru. Savaşı anında hesaplar ve olay listesi döndürür;
  * canlı oynatma ui.js'in işidir. Tüm formüller orana dayalıdır, her güç ölçeğinde çalışır.
  * Log satırları okundukları an aktif dilde kurulur; dil değişince eski satırlar da çevrilir. */
@@ -51,7 +51,7 @@
     const talentPower = chaos && (chaos.double || chaos.doubleTalent) ? 2 : 1;
     addEntry(f, 'talent', G.get('talent', char.talent), talentPower);
     if (char.talent2) addEntry(f, 'talent', G.get('talent', char.talent2), talentPower);
-    /* Adventure'da Boss'lardan emilen yetenekler */
+    /* Adventure'da Boss'lardan emilen, Tanrı Modu'nda elle eklenen yetenekler */
     (char.extraTalents || []).map((id) => G.get('talent', id)).filter(Boolean).forEach((t) => addEntry(f, 'talent', t, talentPower));
     if (char.lineage) addEntry(f, 'lineage', G.get('lineage', char.lineage), 1);
     if (char.relic) addEntry(f, 'relic', G.get('relic', char.relic), 1);

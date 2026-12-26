@@ -1,4 +1,4 @@
-/* lang-en.js — v2.0
+/* lang-en.js — v2.1
  * Dil katmanı: çeviri motoru (PI.i18n), arayüz ve savaş metinleri (iki dil yan yana) ve data.js'in İngilizcesi.
  * data.js Türkçe kalır ve değişmez; İngilizce karşılıklar burada aynı kimliklerle durur.
  *
@@ -372,6 +372,11 @@ window.ProjectIdle.langEn = {
       s_redpack: { name: 'Red Pack', desc: 'Each hit raises STR by 2%. 12% more damage to enemies below 50% HP.' }
     },
 
+    spClass: {
+      F: { name: 'F · Street' }, D: { name: 'D · District' }, C: { name: 'C · City' }, B: { name: 'B · Continental' },
+      A: { name: 'A · Planetary' }, S: { name: 'S · Stellar' }, OMEGA: { name: 'Ω · Divine' }
+    },
+
     evolution: {
       adaptation: { name: 'Rapid Adaptation', desc: 'Stats absorbed from enemies +20% per level.' },
       foundation: { name: 'Ancient Foundation', desc: 'Start every new run with +15% starting stats per level.' },
@@ -463,6 +468,47 @@ window.ProjectIdle.langEn = {
     'modal.close': ['Kapat', 'Close'],
     'modal.back': ['{ico:back} Geri', '{ico:back} Back'],
 
+    /* SP, SIKLET VE DAMGALAR */
+    'sp.label': ['Overall SP', 'Overall SP'],
+    'sp.share': ['{stat}: {n} SP', '{stat}: {n} SP'],
+    'sp.next': ['{ad} sıkletine {n} SP kaldı.', '{n} SP to go until {ad}.'],
+    'sp.top': ['En üst sıklet.', 'The highest class.'],
+    'stamp.forged': ['EL YAPIMI', 'FORGED'],
+    'stamp.god': ['TANRI MODU', 'GOD MODE'],
+    'weak.none': ['Yok (Kusursuz)', 'None (Flawless)'],
+    'weak.noneDesc': ['Bu dosyada kayıtlı bir zayıflık yok.', 'No weakness on record in this file.'],
+
+    /* ATÖLYE */
+    'bench.label': ['Oluşturma yöntemi', 'Creation method'],
+    'bench.wheel': ['Kader Çarkı', 'Fate Wheel'],
+    'bench.forge': ['Atölye (Sandbox)', 'Workshop (Sandbox)'],
+    'forge.title': ['Sicil İnşa Masası', 'Record Workbench'],
+    'forge.god': ['Tanrı Modu', 'God Mode'],
+    'forge.godHint': ['Stat sınırlarını kaldırır, zayıflığı isteğe bağlı yapar, 3 ek yetenek ve 3 serbest sinerji açar.', 'Lifts the stat limits, makes the weakness optional, and opens 3 extra talents and 3 free synergies.'],
+    'forge.identity': ['Kimlik', 'Identity'],
+    'forge.randomName': ['Rastgele isim', 'Random name'],
+    'forge.stats': ['Statlar', 'Stats'],
+    'forge.statsHint': ['Buradaki değerler son hâlidir. Kaos Faktörü’nün stat çarpanları ayrıca uygulanmaz.', 'These are the final values. The Chaos Factor’s stat multipliers are not applied on top.'],
+    'forge.slider': ['{stat} kaydırıcısı', '{stat} slider'],
+    'forge.kit': ['Kit ve Donanım', 'Kit & Gear'],
+    'forge.talent2': ['İkinci Yetenek', 'Second Talent'],
+    'forge.extra': ['Ek Yetenek {n}', 'Extra Talent {n}'],
+    'forge.family': ['Soy Ailesi', 'Lineage Family'],
+    'forge.synergy': ['Serbest Sinerji {n}', 'Free Synergy {n}'],
+    'forge.empty': ['Boş', 'Empty'],
+    'forge.lab': ['Sinerji Laboratuvarı', 'Synergy Lab'],
+    'forge.tags': ['Biriken etiketler', 'Collected tags'],
+    'forge.active': ['Uyanan sinerjiler ({n}/{max})', 'Awakened synergies ({n}/{max})'],
+    'forge.noActive': ['Henüz uyanan yok. Bir sinerji, istediği her etiket {n} ayrı kaynakta geçince uyanır.', 'None awakened yet. A synergy awakens once each tag it needs comes from {n} separate sources.'],
+    'forge.waiting': ['Şartı tamam, yer dolu', 'Ready, but no slot left'],
+    'forge.near': ['Tek etiketi eksik', 'One tag short'],
+    'forge.noNear': ['Yakın sinerji yok.', 'No synergy is close.'],
+    'forge.lore': ['Lore ve Kayıt', 'Lore & Record'],
+    'forge.reroll': ['Lore’u Üret / Yenile', 'Write / Reroll Lore'],
+    'forge.stale': ['Hikâye kopyalanan karakterden geldi ve değişikliklerini bilmiyor. Lore’u yenilersen yeni bilgilerle yazılır.', 'The story came with the copied character and does not know about your changes. Reroll the lore to rewrite it with the new details.'],
+    'card.remix': ['Atölyede Kopyala', 'Remix in Workshop'],
+    'toast.remixed': ['{ad} Atölye’ye yeni bir taslak olarak yüklendi.', '{ad} was loaded into the Workshop as a new draft.'],
+
     /* LORE EDİTÖRÜ */
     'edit.name': ['İsim', 'Name'],
     'edit.title': ['Lakabı', 'Title'],
@@ -504,6 +550,14 @@ window.ProjectIdle.langEn = {
     'sort.label': ['Sırala', 'Sort by'],
     'sort.new': ['En yeni', 'Newest'],
     'sort.rarity': ['Nadirlik', 'Rarity'],
+    'sort.spHigh': ['En Yüksek SP', 'Highest SP'],
+    'sort.spLow': ['En Düşük SP', 'Lowest SP'],
+    'filter.class': ['Sıklet filtresi', 'Class filter'],
+    'filter.origin': ['Köken filtresi', 'Origin filter'],
+    'filter.all': ['Tümü', 'All'],
+    'filter.wheel': ['Çark', 'Wheel'],
+    'filter.forged': ['El Yapımı', 'Forged'],
+    'filter.empty': ['Bu filtreye uyan karakter yok.', 'No character matches this filter.'],
     'sort.goat': ['Şampiyonluk (GOAT)', 'Championships (GOAT)'],
     'sort.wins': ['Galibiyet', 'Wins'],
     'sort.endless': ['Endless rekoru', 'Endless record'],
@@ -517,14 +571,17 @@ window.ProjectIdle.langEn = {
     'tour.sizeLabel': ['Turnuva boyutu', 'Tournament size'],
     'tour.size8': ['8 kişi', '8 fighters'],
     'tour.size16': ['16 kişi', '16 fighters'],
+    'tour.class': ['Sıklet', 'Class'],
+    'tour.open': ['Açık Sıklet (Tümü)', 'Open Class (All)'],
+    'tour.info': ['Kurulan turnuva: {ad}', 'Current bracket: {ad}'],
     'tour.start': ['Turnuva Kur', 'Set Up Bracket'],
     'tour.next': ['Sonraki Maç', 'Next Match'],
     'tour.all': ['Tümünü Oynat', 'Play All'],
-    'tour.selected': ['karakter seçili. Boş yerler önce kadrodan, sonra taze üretilmiş konuklarla dolar.', 'selected. Empty spots are filled from your roster first, then with freshly rolled guests.'],
+    'tour.selected': ['karakter seçili. Boş yerler önce kadrodan, sonra taze üretilmiş konuklarla dolar; sıklet seçiliyse hepsi o sıklettendir.', 'selected. Empty spots are filled from your roster first, then with freshly rolled guests, all from the chosen class if you pick one.'],
     'tour.guest': ['konuk', 'guest'],
     'tour.champion': ['Şampiyon', 'Champion'],
     'tour.history': ['Turnuva Geçmişi', 'Tournament History'],
-    'tour.entry': ['{ico:trophy} <b>{ad}</b> finalde <b>{hedef}</b> karşısında kazandı <small>{n} kişilik · {date}</small>', '{ico:trophy} <b>{ad}</b> beat <b>{hedef}</b> in the final <small>{n} fighters · {date}</small>'],
+    'tour.entry': ['{ico:trophy} <b>{ad}</b> finalde <b>{hedef}</b> karşısında kazandı {sinif}<small>{n} kişilik · {date}</small>', '{ico:trophy} <b>{ad}</b> beat <b>{hedef}</b> in the final {sinif}<small>{n} fighters · {date}</small>'],
     'tour.none': ['Henüz tamamlanan turnuva yok.', 'No tournaments finished yet.'],
     'round.1': ['Final', 'Final'],
     'round.2': ['Yarı Final', 'Semifinals'],
@@ -546,6 +603,9 @@ window.ProjectIdle.langEn = {
     'endless.over': ['{ico:death} <b>{ad}</b> Stage <b>{n}</b> üzerinde düştü. Rekoru: <b>{best}</b>', '{ico:death} <b>{ad}</b> fell on Stage <b>{n}</b>. Record: <b>{best}</b>'],
     'endless.now': ['Stage <b>{n}</b> · {ad} HP <b>{hp}</b> · Rakip gücü <b>x{power}</b>', 'Stage <b>{n}</b> · {ad} HP <b>{hp}</b> · Enemy power <b>x{power}</b>'],
     'endless.by': ['düşüren', 'felled by'],
+    'endless.board': ['Koşu listesi', 'Run list'],
+    'endless.official': ['Resmî (Çark)', 'Official (Wheel)'],
+    'endless.all': ['Tümü', 'All'],
     'endless.none': ['Henüz kayıtlı koşu yok.', 'No runs recorded yet.'],
     'btn.start': ['Başlat', 'Start'],
     'btn.pause': ['Duraklat', 'Pause'],
@@ -636,12 +696,14 @@ window.ProjectIdle.langEn = {
     'toast.badCode': ['Kod geçersiz ya da eksik. “PI2:” ya da “PI1:” ile başlayan kodun tamamını yapıştır.', 'The code is invalid or incomplete. Paste the whole code, starting with “PI2:” or “PI1:”.'],
     'toast.selfDuel': ['Bir karakter kendisiyle dövüşemez. İki farklı savaşçı seç.', 'A character cannot fight itself. Pick two different fighters.'],
     'toast.tooMany': ['En fazla {max} karakter seçebilirsin, şu an {n} seçili.', 'You can select up to {max} characters; {n} are selected now.'],
+    'toast.wrongClass': ['{sinif} sıkletine uymayan {n} karakter seçili: {ad}. Seçimlerini kaldır ya da sıkleti değiştir.', 'Selected but not in the {sinif} class ({n}): {ad}. Deselect them or change the class.'],
     'toast.champion': ['{ad} şampiyon oldu!', '{ad} is the champion!'],
     'toast.early': ['Erken Rebirth! +{n} Öz, Adaptasyon Çarpanı artık x{mult}', 'Early Rebirth! +{n} Essence, Adaptation Multiplier is now x{mult}'],
     'toast.rebirth': ['Rebirth! Adaptasyon Çarpanı artık x{mult}', 'Rebirth! Adaptation Multiplier is now x{mult}'],
     'ask.import': ['Yedekte {n} karakter var{lost}.\nŞu anki kadro ve ilerleme bunun üzerine yazılacak. Devam edilsin mi?', 'Characters in the backup: {n}{lost}.\nIt will replace your current roster and progress. Continue?'],
     'ask.importLost': [' ({n} bozuk kayıt atlanacak)', ' (damaged records to be skipped: {n})'],
     'ask.delete': ['{ad} kadrodan kalıcı olarak silinsin mi?', 'Permanently delete {ad} from the roster?'],
+    'ask.forge': ['Atölye’de kaydedilmemiş bir taslak var. Üzerine yazılsın mı?', 'The Workshop holds an unsaved draft. Overwrite it?'],
     'ask.tournament': ['Yarım kalan turnuva iptal edilsin mi?', 'Cancel the unfinished tournament?'],
     'ask.rebirth': ['Stage {n} üzerindeki turun bitecek; statların, emdiğin Boss yetenekleri ve kuşandığın yadigâr sıfırlanacak.\n\nKazanacağın Evrim Özü: +{essence}\nAdaptasyon Çarpanı: x{before} → x{after}\n\nErken Rebirth yapılsın mı?', 'Your run on Stage {n} will end; your stats, absorbed Boss talents and equipped relic will be reset.\n\nEvolution Essence you will earn: +{essence}\nAdaptation Multiplier: x{before} → x{after}\n\nPerform an Early Rebirth?'],
 

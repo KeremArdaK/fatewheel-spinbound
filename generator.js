@@ -1,4 +1,4 @@
-/* generator.js — v2.0
+/* generator.js — v2.1
  * Koşullu ağırlıklı RNG motoru ve prosedürel lore üretici. DOM'a dokunmaz. */
 (function (PI) {
   'use strict';
@@ -31,7 +31,7 @@
     const units = ['K', 'M', 'B', 'T'];
     let i = -1;
     let v = n;
-    while (Math.abs(v) >= 1000 && i < units.length - 1) { v /= 1000; i++; }
+    while (Math.abs(v) >= 999.95 && i < units.length - 1) { v /= 1000; i++; }
     return I18N.dec(v, 1) + units[i];
   }
 
@@ -68,7 +68,7 @@
   const POOLS = {
     rarity: D.rarities, race: D.races, arch: D.archetypes, element: D.elements,
     talent: D.talents, relic: D.relics, weakness: D.weaknesses, chaos: D.chaos,
-    family: D.lineages, synergy: D.synergies, lineage: []
+    family: D.lineages, synergy: D.synergies, spClass: D.spClasses, lineage: []
   };
   /* Her soy ailesi kendi havuzudur ("lineage:tech"); "lineage" hepsinin birleşimi olarak kimlik aramaya yarar. */
   D.lineages.forEach((f) => {
@@ -118,6 +118,30 @@
     return lo + (tierTop(stat, i) - lo) * (x - i);
   }
 
+  /* Tavanın üstünde de sürer: her %25 artış, son kademenin puanına 0,08 ekler. */
+  const uncappedScore = (stat, value) => {
+    const max = D.stats[stat].max;
+    return value <= max ? score(stat, value) : 1 + Math.log(value / max) / Math.log(1.25) * 0.08;
+  };
+
+  /* Overall SP: dört puanın ortalaması x 1000. breakdown: statların payları; toplamları tam olarak sp eder. */
+  function calcSP(stats) {
+    const breakdown = {};
+    let sum = 0;
+    let sp = 0;
+    STAT_IDS.forEach((id) => {
+      sum += uncappedScore(id, stats[id]) * 1000 / STAT_IDS.length;
+      breakdown[id] = Math.round(sum) - sp;
+      sp = Math.round(sum);
+    });
+    return { sp, breakdown };
+  }
+
+  const classIndex = (sp) => D.spClasses.reduce((found, k, i) => (sp >= k.min ? i : found), 0);
+  const classOf = (stats) => D.spClasses[classIndex(calcSP(stats).sp)];
+  /* Bir üst sıklet; en üstteyse undefined */
+  const nextClass = (sp) => D.spClasses[classIndex(sp) + 1];
+
   const roundStat = (stat, v) => (stat === 'hp' ? Math.round(v) : Math.round(v * 10) / 10);
 
   /* ---------------------------------------------------------------- KOŞULLU AĞIRLIK */
@@ -157,10 +181,29 @@
     POOLS[k].forEach((x) => { rarityCount[k][x.rarity] = (rarityCount[k][x.rarity] || 0) + 1; });
   });
 
-  function statBias(stat, draft) {
-    const fromSources = sources(draft).reduce((sum, src) => sum + ((src.stat && src.stat[stat]) || 0), 0);
-    return fromSources + (draft.rarity ? get('rarity', draft.rarity).bias : 0);
+  const statBias = (stat, draft) => sources(draft).reduce((sum, src) => sum + ((src.stat && src.stat[stat]) || 0), 0);
+
+  /* Nadirliğin çan eğrisinden kademe ağırlıkları; bias: ırk, arketip ve element eğilimlerinin toplamı */
+  function tierWeights(stat, rarity, bias) {
+    const R = D.statRules;
+    const tiers = D.stats[stat].tiers;
+    const center = clamp(rarity.target + bias * R.pull, R.lo, R.hi);
+    return tiers.map((t, i) => Math.exp(-Math.pow((i / (tiers.length - 1) - center) / rarity.spread, 2)) + rarity.miracle);
   }
+
+  /* Koşulsuz kademe ağırlıkları: bütün nadirliklerin eğilimsiz dağılımı, çarktaki paylarıyla. ▲ ve ▼ buna göre hesaplanır. */
+  const TIER_BASE = {};
+  STAT_IDS.forEach((stat) => {
+    TIER_BASE[stat] = D.stats[stat].tiers.map(() => 0);
+    D.rarities.forEach((r) => {
+      const weights = tierWeights(stat, r, 0);
+      const total = weights.reduce((a, b) => a + b);
+      weights.forEach((w, i) => { TIER_BASE[stat][i] += r.weight * w / total; });
+    });
+  });
+
+  /* Karakter nadirliği yetenek, soy gücü ve yadigârı daha sert, ırk ve kaosu daha yumuşak büker. */
+  const KIT_LAYERS = ['talent', 'lineage', 'relic'];
 
   /* Çark seçeneğinin aktif dildeki adı; stat katmanlarında kimlik, kademenin sırasıdır. */
   const choiceName = (layerId, id) => (D.stats[layerId] ? I18N.tierName(layerId, id) : nameOf(layerId, id));
@@ -168,12 +211,8 @@
   /* Bir katmanın tüm seçenekleri: weight = koşullu ağırlık, base = koşulsuz ağırlık */
   function optionsFor(layerId, draft) {
     if (D.stats[layerId]) {
-      const tiers = D.stats[layerId].tiers;
-      const bias = statBias(layerId, draft);
-      return tiers.map((t, i) => ({
-        id: i, base: t.weight,
-        weight: t.weight * Math.exp(2.2 * bias * (i / (tiers.length - 1) - 0.5))
-      }));
+      return tierWeights(layerId, get('rarity', draft.rarity), statBias(layerId, draft))
+        .map((weight, i) => ({ id: i, base: TIER_BASE[layerId][i], weight }));
     }
     const charRarity = draft.rarity ? rarityIndex(draft.rarity) : 0;
     const pool = layerId === 'lineage' ? 'lineage:' + draft.lineageFamily : layerId;
@@ -182,7 +221,8 @@
       let weight = base;
       if (layerId !== 'rarity') {
         weight *= likeFactor(x.tags, draft);
-        if (x.rarity) weight *= Math.pow(0.7 + 0.4 * charRarity, rarityIndex(x.rarity));
+        const pull = KIT_LAYERS.includes(layerId) ? 0.55 + 0.55 * charRarity : 0.7 + 0.4 * charRarity;
+        if (x.rarity) weight *= Math.pow(pull, rarityIndex(x.rarity));
       }
       return { id: x.id, rarity: layerId === 'rarity' ? x.id : x.rarity, color: x.color, base, weight };
     });
@@ -256,16 +296,29 @@
     const likes = get('race', c.race).likes;
     add(Object.keys(likes).filter((t) => likes[t] >= D.synergyRules.strongLike));
     [['arch', c.arch], ['element', c.element], ['talent', c.talent], ['talent', c.talent2], ['lineage', c.lineage], ['relic', c.relic], ['chaos', c.chaos]]
+      .concat((c.extraTalents || []).map((id) => ['talent', id]))
       .forEach(([kind, id]) => { if (id) add(get(kind, id).tags); });
     return count;
   }
 
-  /* Uyanan sinerjilerin kimlikleri. Daha çok etiket isteyen önce gelir, eşitlikte data.js sırası geçerlidir. */
-  function awakenedSynergies(c) {
+  /* Şartı tutan bütün sinerjiler. Daha çok etiket isteyen önce gelir, eşitlikte data.js sırası geçerlidir. */
+  function readySynergies(c) {
     const count = countTags(c);
     return D.synergies.filter((s) => s.requires.every((t) => count[t] >= D.synergyRules.minSources))
-      .sort((a, b) => b.requires.length - a.requires.length)
-      .slice(0, D.synergyRules.max).map((s) => s.id);
+      .sort((a, b) => b.requires.length - a.requires.length).map((s) => s.id);
+  }
+  const awakenedSynergies = (c) => readySynergies(c).slice(0, D.synergyRules.max);
+
+  /* Atölye laboratuvarı: biriken etiketler, şartı tuttuğu hâlde yer bulamayanlar ve tek etiketi eksik kalanlar */
+  function synergyReport(c) {
+    const count = countTags(c);
+    const missing = (s) => s.requires.flatMap((t) => Array(Math.max(0, D.synergyRules.minSources - (count[t] || 0))).fill(t));
+    return {
+      tags: Object.keys(count).map((id) => ({ id, n: count[id] })).sort((a, b) => b.n - a.n),
+      waiting: readySynergies(c).filter((id) => !c.synergies.includes(id)),
+      near: D.synergies.filter((s) => !c.synergies.includes(s.id)).map((s) => ({ id: s.id, missing: missing(s) }))
+        .filter((x) => x.missing.length === 1).map((x) => ({ id: x.id, tag: x.missing[0] }))
+    };
   }
 
   /* ---------------------------------------------------------------- İSİM VE LORE */
@@ -310,30 +363,39 @@
     return words;
   }
 
-  /* Karakterin belge formatından bir açılış, bir orta ve bir kapanış seçip doldurur. */
-  function writeBackstory(c) {
+  /* lore nesnesi → hikâyenin dili ve seçilen şablonlar. Atölye'de isim ya da stat değişince aynı hikâye yeni bilgilerle yeniden yazılır.
+   * Kayda girmez: kadrodan gelen hikâyenin şablonu bilinmez. */
+  const recipes = new WeakMap();
+
+  /* Bağlantıları ve hikâyeyi şablonlarından doldurur. Şablonu bilinmiyorsa dokunmaz ve false döner. */
+  function writeLore(c) {
+    const recipe = recipes.get(c.lore);
+    if (!recipe) return false;
+    I18N.as(recipe.lang, () => {
+      c.lore.relations = recipe.ties.map(({ target, bond }) => {
+        const words = { ad: c.name, hedef: target.name };
+        return { targetId: target.id, targetName: target.name, kind: bond.kind, text: I18N.fill(bond.text, (key, suffix) => (suffix ? ek(words[key], suffix) : words[key])) };
+      });
+      c.lore.backstory = fillBackstory(c, recipe.parts);
+    });
+    return true;
+  }
+
+  function fillBackstory(c, parts) {
     const words = loreWords(c);
-    const F = formatOf(c.lore.format);
-    return [F.openings, F.middles, F.closings]
-      .map((list) => I18N.fill(draw(list), (key, suffix) => (suffix ? ek(words[key], suffix) : words[key]))
+    return parts
+      .map((part) => I18N.fill(part, (key, suffix) => (suffix ? ek(words[key], suffix) : words[key]))
         .replace(/(^|[.!?] )(\p{Ll})/gu, (_, before, ch) => before + ch.toLocaleUpperCase(I18N.locale())))
       .join('\n\n');
   }
 
-  /* Kadrodan bir ya da iki karakterle ortak geçmiş kurar. Kadro yoksa boş döner. */
-  function weaveRelations(c, roster) {
+  /* Kadrodan bir ya da iki karakterle ortak geçmiş seçer. Kadro yoksa boş döner. */
+  function drawTies(c, roster) {
     const R = activeLore().relationRules;
     const others = (roster || []).filter((x) => x.id !== c.id);
     if (!others.length || (roster.length < R.sureFrom && Math.random() >= R.chance)) return [];
     const targets = shuffle(others).slice(0, 1 + Math.floor(Math.random() * R.max));
-    return targets.map((target) => {
-      const bond = draw(activeLore().relations);
-      const words = { ad: c.name, hedef: target.name };
-      return {
-        targetId: target.id, targetName: target.name, kind: bond.kind,
-        text: I18N.fill(bond.text, (key, suffix) => (suffix ? ek(words[key], suffix) : words[key]))
-      };
-    });
+    return targets.map((target) => ({ target: { id: target.id, name: target.name }, bond: draw(activeLore().relations) }));
   }
 
   const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -349,9 +411,12 @@
         format: (formatOf(forcedFormat) || pickTagged(lore.formats, c)).id,
         food: draw(lore.foods), origin: pickTagged(lore.origins, c).text, fear: draw(lore.fears), habit: draw(lore.habits),
         warCry: pickTagged(lore.warCries, c).text, scar: draw(lore.scars), regret: draw(lore.regrets),
-        backstory: '', relations: weaveRelations(c, roster)
+        backstory: '', relations: []
       };
-      c.lore.backstory = writeBackstory(c);
+      const ties = drawTies(c, roster);
+      const F = formatOf(c.lore.format);
+      recipes.set(c.lore, { lang: I18N.lang(), ties, parts: [F.openings, F.middles, F.closings].map(draw) });
+      writeLore(c);
       return c;
     });
   }
@@ -372,17 +437,87 @@
     }, roster);
   }
 
-  function generate() {
-    const draft = {};
-    LAYERS.forEach((id) => applyLayer(draft, rollLayer(id, draft)));
+  /* rarity verilirse o katman çevrilmez. */
+  function generate(rarity) {
+    const draft = rarity ? { rarity } : {};
+    LAYERS.filter((id) => !draft[id]).forEach((id) => applyLayer(draft, rollLayer(id, draft)));
     return finalize(draft);
   }
+
+  /* Verilen sıkletten bir konuk. Şans 40 denemede tutmazsa statlar, aralarındaki oran korunarak sıkletin ortasına oturtulur. */
+  const GUEST_TRIES = 40;
+  function generateForClass(classId) {
+    const K = get('spClass', classId);
+    let c;
+    for (let i = 0; i < GUEST_TRIES; i++) {
+      c = generate(K.guest);
+      if (classOf(c.stats) === K) return c;
+    }
+    const above = nextClass(K.min);
+    fitStats(c, (K.min + (above ? above.min : 1000)) / 2);
+    writeLore(c); /* hikâye yeni kademeleri ansın */
+    return c;
+  }
+
+  /* Puanları tek bir katsayıyla çarpar; katsayı ikiye bölerek aranır. Küçük ek, sıfır puanlı statların da büyümesini sağlar. */
+  function fitStats(c, sp) {
+    const base = STAT_IDS.map((id) => Math.min(1, score(id, c.stats[id])) + 0.02);
+    const scoresAt = (k) => base.map((v) => Math.min(1, v * k));
+    let lo = 0;
+    let hi = 50; /* 0,02 x 50 = 1: en üstte bütün puanlar tamdır */
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (scoresAt(mid).reduce((a, b) => a + b) / base.length * 1000 < sp) lo = mid; else hi = mid;
+    }
+    scoresAt(hi).forEach((v, i) => { c.stats[STAT_IDS[i]] = roundStat(STAT_IDS[i], fromScore(STAT_IDS[i], v)); });
+  }
+
+  /* ---------------------------------------------------------------- ATÖLYE */
+  /* Bir kadro karakterini (ya da taze üretilmiş birini) Atölye taslağına çevirir. */
+  function toForge(source) {
+    const c = JSON.parse(JSON.stringify(source));
+    ['scale', 'isBoss', 'isWandering', 'guest'].forEach((key) => { delete c[key]; });
+    /* v1.2 öncesi karakterlerde soy gücü ve yadigâr yoktur; Atölye'de boş bırakılamaz. */
+    if (!c.lineage) Object.assign(c, { lineageFamily: get('race', c.race).family, lineage: null });
+    c.relic = c.relic || D.relics[0].id;
+    recipes.set(c.lore, recipes.get(source.lore)); /* aynı hikâye, aynı şablonlar */
+    return Object.assign(c, { id: newId(), forged: true, record: { w: 0, l: 0, goat: 0, endless: 0 }, createdAt: Date.now() });
+  }
+
+  const forgeCap = (c, stat) => (c.godMode ? D.workshop.god.stats[stat] : D.stats[stat].max * D.workshop.statCap);
+
+  /* Her değişiklikten sonra taslağı kurallara oturtur ve türeyen alanları yeniler.
+   * picks: Tanrı Modu'nda elle takılan sinerjiler. inherited: kopyalanan karakterin statları; standart sınırı aşıyorlarsa korunurlar. */
+  function settleForge(c, picks, inherited) {
+    const others = (used) => D.talents.find((t) => !used.includes(t.id)).id;
+    c.forged = true;
+    if (!c.godMode) {
+      delete c.godMode;
+      delete c.extraTalents;
+      c.weakness = c.weakness || D.weaknesses[0].id;
+    }
+    STAT_IDS.forEach((id) => {
+      const cap = Math.max(forgeCap(c, id), (inherited && inherited[id]) || 0);
+      c.stats[id] = roundStat(id, clamp(Number.isFinite(c.stats[id]) ? c.stats[id] : 1, 1, cap));
+    });
+    if (!get('lineage', c.lineage) || get('lineage', c.lineage).family !== c.lineageFamily) c.lineage = get('family', c.lineageFamily).powers[0].id;
+    if (get('chaos', c.chaos).special !== 'secondTalent') c.talent2 = null;
+    else if (!c.talent2 || c.talent2 === c.talent) c.talent2 = others([c.talent]);
+    if (c.godMode) c.extraTalents = extrasOf(c);
+    c.synergies = c.godMode ? [...new Set((picks || []).concat(readySynergies(c)))].slice(0, D.workshop.god.synergies) : awakenedSynergies(c);
+    return writeLore(c);
+  }
+
+  /* Geçerli, tekrarsız ve ana yeteneklerden farklı ek yetenekler */
+  const extrasOf = (raw) => (Array.isArray(raw.extraTalents) ? raw.extraTalents : [])
+    .filter((id, i, all) => INDEX.talent.has(id) && ![D.endlessTalent.id, raw.talent, raw.talent2].includes(id) && all.indexOf(id) === i)
+    .slice(0, D.workshop.god.extraTalents);
 
   /* ---------------------------------------------------------------- DOĞRULAMA
    * localStorage ya da içe aktarılan JSON'dan gelen karakter. Bozuksa null döner. */
   function sanitize(raw) {
     if (!raw || typeof raw !== 'object' || !raw.stats) return null;
-    const idsOk = ['rarity', 'race', 'arch', 'element', 'talent', 'weakness', 'chaos'].every((k) => INDEX[k].has(raw[k]));
+    const idsOk = ['rarity', 'race', 'arch', 'element', 'talent', 'chaos'].every((k) => INDEX[k].has(raw[k])) && (raw.weakness === null || INDEX.weakness.has(raw.weakness));
     const statsOk = STAT_IDS.every((id) => Number.isFinite(raw.stats[id]) && raw.stats[id] > 0);
     if (!idsOk || !statsOk) return null;
     const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -392,6 +527,9 @@
     /* v1.2 öncesi karakterlerde bu alanlar yoktur; null / [] geçerli durumdur. Aileyi soy gücünün kendisi belirler. */
     const lineage = INDEX.lineage.get(raw.lineage);
     const known = Array.isArray(raw.synergies) ? raw.synergies.filter((id, i, all) => INDEX.synergy.has(id) && all.indexOf(id) === i) : [];
+    /* Zayıflıksız ya da ek yetenekli karakter yalnızca Tanrı Modu'nda yapılabilir; işareti silinmiş olsa da öyle damgalanır. */
+    const extras = extrasOf(raw);
+    const godMode = raw.godMode === true || raw.weakness === null || extras.length > 0;
     const relations = (Array.isArray(lore.relations) ? lore.relations : [])
       .filter((r) => r && typeof r.targetName === 'string' && typeof r.kind === 'string' && typeof r.text === 'string')
       .slice(0, LORE.relationRules.max)
@@ -402,7 +540,7 @@
       rarity: raw.rarity, race: raw.race, arch: raw.arch, element: raw.element,
       stats: {}, talent: raw.talent, talent2: INDEX.talent.has(raw.talent2) ? raw.talent2 : null,
       lineageFamily: lineage ? lineage.family : null, lineage: lineage ? lineage.id : null,
-      relic: INDEX.relic.has(raw.relic) ? raw.relic : null, synergies: known.slice(0, D.synergyRules.max),
+      relic: INDEX.relic.has(raw.relic) ? raw.relic : null, synergies: known.slice(0, godMode ? D.workshop.god.synergies : D.synergyRules.max),
       weakness: raw.weakness, chaos: raw.chaos, chaosNote: text(raw.chaosNote, 120),
       lore: {
         format: formatOf(lore.format) ? lore.format : null, /* v1.3 öncesi hikâyelerin formatı yoktur */
@@ -417,6 +555,10 @@
     if (Number.isFinite(raw.scale) && raw.scale > 0) c.scale = raw.scale;
     if (raw.isBoss === true) c.isBoss = true;
     if (raw.isWandering === true) c.isWandering = true;
+    if (godMode || raw.forged === true) c.forged = true;
+    if (godMode) c.godMode = true;
+    if (extras.length) c.extraTalents = extras;
+    if (c.forged && !godMode) c.synergies = awakenedSynergies(c); /* standart Atölye'de sinerji seçilmez, uyanır */
     return c;
   }
 
@@ -470,7 +612,8 @@
     }
   }
 
-  /* Kaos dahil hiçbir çark sonucu bir statı kademe tavanının 2 katına çıkaramaz; aşan kod sahtedir. */
+  /* Kaos dahil hiçbir çark sonucu bir statı kademe tavanının 2 katına çıkaramaz; aşan kod Tanrı Modu damgası yer.
+   * Tanrı Modu'nun kendi sınırını da aşan kod reddedilir. */
   async function decodeChar(code) {
     const clean = String(code).replace(/\s+/g, ''); /* sohbet uygulamaları uzun kodu satırlara bölebilir */
     const prefix = clean.slice(0, 4);
@@ -481,7 +624,9 @@
       const c = sanitize(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));
       if (!c) return null;
       const plain = unscaled(c);
-      return STAT_IDS.every((id) => plain.stats[id] <= D.stats[id].max * 2) ? plain : null;
+      if (STAT_IDS.some((id) => plain.stats[id] > D.workshop.god.stats[id])) return null;
+      if (STAT_IDS.some((id) => plain.stats[id] > D.stats[id].max * 2)) Object.assign(plain, { forged: true, godMode: true });
+      return plain;
     } catch (err) {
       return null;
     }
@@ -489,6 +634,7 @@
 
   PI.generator = {
     STAT_IDS, activeLore, layersFor, choiceName, get, nameOf, formatOf, rarityIndex, tierOf, score,
+    calcSP, classOf, nextClass, generateForClass, synergyReport, awakenedSynergies, makeName, toForge, forgeCap, settleForge,
     optionsFor, rollLayer, applyLayer, finalize, generate, rerollLore, sanitize, newId, encodeChar, decodeChar
   };
 })(window.ProjectIdle);
